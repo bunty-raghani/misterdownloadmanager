@@ -30,7 +30,7 @@ in place and restarts, for the setup and both zips.
 
 ## Windows on ARM and 32-bit Windows
 
-From the version after 0.5.2, the three files come for two more kinds of PC, with the processor
+From version 0.6.0, the three files come for two more kinds of PC, with the processor
 in their names: **Windows on ARM** (`setup-arm64.exe`, `portable-arm64.zip`, `arm64.zip`), for
 PCs with a Snapdragon or another ARM processor, which then run MDM without Windows translating it;
 and **32-bit Windows 10** (`setup-x86.exe`, `portable-x86.zip`, `x86.zip`). **Update now** keeps
@@ -49,14 +49,16 @@ stick](guide-usb-stick.md) shows the set-up.
 
 ## Mac and Linux: what you get
 
-For Linux on x86-64 (and ARM64 from the version after 0.5.2): an AppImage for most
+For Linux on x86-64 (and ARM64 from version 0.6.0): an AppImage for most
 distributions, a `.deb` for Ubuntu, Debian, Mint and Pop!_OS, an `.rpm` for Fedora, openSUSE and
 RHEL, and a `.tar.gz` of the plain programs. For macOS 11 and later, on Apple Silicon or Intel,
 `.dmg` files still marked `-experimental`. Please [tell us how it went](https://github.com/anefzaoui/misterdownloadmanager/issues/new/choose), good
 or bad.
 
 There, MDM connects itself to your browsers at each start, has its tray icon, follows the
-system's light or dark look and uses the system's fonts and ffmpeg. The Mac app isn't notarized
+system's light or dark look and uses the system's fonts and ffmpeg. Running downloads show their
+progress on MDM's icon, as on the Windows taskbar: in the macOS Dock, and in Linux docks that
+can show it (Ubuntu Dock, Dash to Dock, KDE Plasma's task manager). The Mac app isn't notarized
 by Apple yet, so macOS asks before its first start: right-click it and choose **Open** (on
 macOS 15 and later, **System Settings → Privacy & Security → Open Anyway**). A `.deb` or `.rpm`
 update opens in the system's installer. A few parts work only on Windows, and the help says so
@@ -82,6 +84,14 @@ windows on Linux yet; and native Wayland windows can't place menus, so XWayland 
 default. macOS stays experimental: its builds are made and tested by GitHub Actions, not yet on a
 Mac of ours.
 
+## On a phone: Android
+
+<!--@coming 0.6.0-->
+
+MDM comes to Android phones and tablets with version 0.6.0 (Android 8.0 or later), in two
+editions: on Google Play, without downloads from YouTube, and as an APK from GitHub, with
+everything. The [Android app's page](/android.html) shows it screen by screen.
+
 ## Smaller Mac downloads, lighter Linux updates
 
 <!--@coming 0.5-->
@@ -92,3 +102,33 @@ universal `.dmg` of 80 MB. From 0.2.4 or older, update the Mac once by hand: **D
 through AppImageLauncher, Gear Lever and AppImageUpdate, which fetch only the parts that changed.
 Linux can draw with Vulkan and macOS with Metal, from **View → Draw with**, while OpenGL stays the
 default there. In a Wayland session, MDM runs through XWayland so its menus open where you click.
+
+<!--@coming 0.6.0-->
+
+## Pop-ups wait while you play
+
+While a full-screen game, video or presentation is on, or the screen is locked, MDM's windows
+wait and show when you are back. Full-screen detection differs from one system to the next, so
+it works best on Windows.
+
+## On the Mac and in Linux docks
+
+On the experimental macOS builds, MDM can wait in the Mac's menu bar, where a right-click lists
+downloads with their percentage, and the Dock shows their progress. Linux docks that can draw
+progress show it too. We haven't tried the macOS builds on a real Mac.
+
+## A setup that checks MDM can run
+
+The Windows setup tests that MDM starts. If a Microsoft component is missing, it says so in
+plain words and offers Microsoft's own installer, checked as signed by Microsoft. On a server or
+virtual machine without a graphics card, MDM offers a lighter software renderer (a one-time
+download).
+
+## One window for the first start
+
+Language, video helpers and the browser add-on are steps of one **Welcome** window.
+
+## The files for more computers
+
+Files for Windows on ARM, 32-bit Windows 10 and Linux on ARM come with this version. They are
+there for you to try. MDM also starts on the very first Windows 10 and on older graphics cards.

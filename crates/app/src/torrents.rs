@@ -60,6 +60,12 @@ pub struct TorrentSpec {
     /// end, and a player reads it before anything plays).
     #[serde(default = "first_and_last_first")]
     pub ends_first: bool,
+    /// The public tracker list it got last (#1776): that list's stamp
+    /// (`mdm_torrent::public_trackers::Cache::stamp`; 0: none yet). Another list (a newer fetch
+    /// that changed, another address) is added again, which adds only its new trackers; the same
+    /// list never twice. A private torrent records it too: it was looked at, and gets nothing.
+    #[serde(default)]
+    pub public_list: u64,
 }
 
 fn subfolder_by_default() -> bool {
@@ -86,6 +92,95 @@ impl TorrentSpec {
             mdm_torrent::PieceOrder::RarestFirst
         }
     }
+}
+
+/// What a finished torrent's sharing is doing now (#2577), for its row and its progress window.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub enum ShareNow {
+    /// Not shared (it stopped, a limit was reached, or sharing is off).
+    #[default]
+    Off,
+    /// Shared, until the share ratio `stops_at` (None: no ratio limit).
+    On { stops_at: Option<f64> },
+    /// Paused while the connection is metered (`crate::metered`).
+    Metered,
+    /// Waiting, not shared, for the answer to "Keep sharing?".
+    Asking,
+}
+
+impl ShareNow {
+    /// The list's Status for a finished torrent (None: "Complete", as any download).
+    pub fn text(self) -> Option<String> {
+        match self {
+            ShareNow::Off | ShareNow::Asking => None,
+            ShareNow::On { stops_at: None } => {
+                // i18n: a finished torrent's status in the list: it is being shared (uploaded) to other people now
+                Some(crate::i18n::t("Sharing").to_owned())
+            }
+            ShareNow::On { stops_at: Some(r) } => Some(crate::i18n::fmt(
+                // i18n: a finished torrent's status in the list: it is being shared (uploaded) to other people now, and stops by itself at the share ratio {ratio} (e.g. 1.00: once it has sent as much as it downloaded). Short: the Status column is narrow
+                crate::i18n::t("Sharing · stops at {ratio}"),
+                &[("ratio", &crate::i18n::decimal(r, 2))],
+            )),
+            ShareNow::Metered => Some(
+                // i18n: a finished torrent's status in the list: its sharing (uploading to others) is paused because the internet connection is metered (mobile data, a hotspot). Very short, about 16 letters: the Status column is narrow and cuts longer text
+                crate::i18n::t("Paused (metered)").to_owned(),
+            ),
+        }
+    }
+
+    /// Being shared, or paused for a metered connection: Stop stops it.
+    pub fn stoppable(self) -> bool {
+        matches!(self, ShareNow::On { .. } | ShareNow::Metered)
+    }
+}
+
+/// The progress window's "Sharing" row (#2577): a finished torrent's sharing now; else what
+/// it will do once it finishes (`shares`: Keep sharing on and answered; `asked`: "Keep
+/// sharing?" answered; `stops_at`: the share ratio limit).
+pub fn sharing_row(
+    now: ShareNow,
+    finished: bool,
+    shares: bool,
+    asked: bool,
+    stops_at: Option<f64>,
+) -> String {
+    let t = |s: &'static str| crate::i18n::t(s).to_owned();
+    if finished {
+        return match now {
+            ShareNow::On { .. } => now.text().unwrap_or_default(),
+            // i18n: a finished torrent's sharing in its progress window: paused because the connection is metered (mobile data, a hotspot)
+            ShareNow::Metered => t("Paused while the connection is metered"),
+            // i18n: a finished torrent's sharing in its progress window: it waits for the answer to "Keep sharing?"
+            ShareNow::Asking => t("Waiting for your answer"),
+            // i18n: a finished torrent's sharing in its progress window: it isn't shared now
+            ShareNow::Off => t("Not sharing"),
+        };
+    }
+    match (shares, asked, stops_at) {
+        (true, _, Some(r)) => crate::i18n::fmt(
+            // i18n: a torrent's sharing in its progress window, while it downloads: it goes on after the download finishes, until the share ratio {ratio} (e.g. 1.00)
+            crate::i18n::t("Goes on after the download finishes, until a share ratio of {ratio}"),
+            &[("ratio", &crate::i18n::decimal(r, 2))],
+        ),
+        // i18n: a torrent's sharing, when Torrent settings keep it on
+        (true, _, None) => t("Goes on after the download finishes"),
+        // i18n: a torrent's sharing in its progress window, while it downloads: MDM asks whether to keep sharing once it finishes (asked once)
+        (false, false, _) => t("You are asked when the download finishes"),
+        (false, true, _) => t("Stops when the download finishes"),
+    }
+}
+
+/// How a torrent's run shares once it finishes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Sharing {
+    /// It goes on sharing (Keep sharing, answered yes; or a finished torrent started by hand).
+    Keep,
+    /// It stops, like any download.
+    Stop,
+    /// Never answered (#2577): it waits finished, paused and not shared, for "Keep sharing?"
+    /// (`Host::take_waiting`).
+    Ask,
 }
 
 /// Torrent settings' seeding limits (`Settings::sharing_limits`).
@@ -324,6 +419,44 @@ pub async fn read_kept(hash: &str) -> Result<Vec<u8>, String> {
     })
 }
 
+/// The torrent's largest chosen video or sound file (#1682: what Preview opens), from its own
+/// list (the .torrent kept for it): never a file of the user's beside its files. None: it has
+/// none. Each torrent's list is read once (the menu asks while it is shown).
+pub fn preview_file(spec: &TorrentSpec) -> Option<PathBuf> {
+    type Files = Vec<Option<(PathBuf, u64)>>;
+    static LISTS: std::sync::LazyLock<std::sync::Mutex<HashMap<String, Files>>> =
+        std::sync::LazyLock::new(Default::default);
+    let mut lists = LISTS
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let files = lists.entry(spec.hash.clone()).or_insert_with(|| {
+        torrent_file(&spec.hash)
+            .and_then(|f| std::fs::read(f).ok())
+            .and_then(|b| mdm_torrent::files_from_bytes(&b).ok())
+            .unwrap_or_default()
+            .into_iter()
+            .map(|f| (!f.padding).then_some((f.path, f.size)))
+            .collect()
+    });
+    files
+        .iter()
+        .enumerate()
+        .filter(|(i, _)| spec.files.as_ref().is_none_or(|chosen| chosen.contains(i)))
+        .filter_map(|(_, f)| f.as_ref())
+        // Only a plain path inside the torrent's folder.
+        .filter(|(p, _)| {
+            p.components()
+                .all(|c| matches!(c, std::path::Component::Normal(_)))
+        })
+        .filter(|(p, _)| {
+            p.file_name()
+                .and_then(|n| n.to_str())
+                .is_some_and(crate::model::Category::playable)
+        })
+        .max_by_key(|(_, size)| *size)
+        .map(|(p, _)| spec.folder.join(p))
+}
+
 /// A magnet link for a torrent in the list, with its trackers, from the .torrent kept for it.
 pub fn magnet_of(hash: &str) -> Option<String> {
     let bytes = std::fs::read(torrent_file(hash)?).ok()?;
@@ -488,34 +621,147 @@ pub fn refresh_blocklist(
     });
 }
 
+/// The public tracker list (#1776): its last good copy, read from the torrent data folder on
+/// first use (`mdm_torrent::public_trackers::Cache`, the file the command line reads too), and
+/// fetched again with MDM's own downloader in the background: once a day, an hour after a fetch
+/// that failed. A torrent added meanwhile never waits for it: it takes the list as last fetched,
+/// or none yet, and gets the list once it comes (`App::public_list_to_torrents`).
+#[derive(Clone, Default)]
+pub struct PublicTrackers {
+    cache: Arc<Mutex<Option<mdm_torrent::public_trackers::Cache>>>,
+    busy: Arc<std::sync::atomic::AtomicBool>,
+}
+
+fn unix_now() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs())
+}
+
+fn with_added(
+    torrent: &[u8],
+    add: impl FnOnce(&[u8]) -> Option<Vec<u8>>,
+) -> Option<(Vec<u8>, usize)> {
+    if mdm_torrent::trackers::private(torrent) {
+        return None;
+    }
+    Some(match add(torrent) {
+        Some(with) => {
+            let added = mdm_torrent::trackers::listed(&with)
+                .len()
+                .saturating_sub(mdm_torrent::trackers::listed(torrent).len());
+            (with, added)
+        }
+        None => (torrent.to_vec(), 0),
+    })
+}
+
+/// A torrent's kept bytes with the public list added (#1776): the one code for a torrent being
+/// added and one already in the list. None when it is private (BEP 27): it never gets them.
+/// Otherwise the bytes (as they were when the list adds nothing) and how many trackers were new.
+/// Each tracker goes through `trackers::allowed` and is added by `trackers::add`
+/// (`mdm_torrent::public_trackers::add_to`): the info dictionary stays byte for byte.
+pub fn with_public_list(torrent: &[u8], list: &[String]) -> Option<(Vec<u8>, usize)> {
+    with_added(torrent, |t| mdm_torrent::public_trackers::add_to(t, list))
+}
+
+/// A torrent's kept bytes with the user's own trackers added (#1959): new public torrents only.
+/// None when it is private (BEP 27): it never gets them. Otherwise the bytes (as they were when
+/// nothing was new) and how many trackers were added.
+pub fn with_extra_trackers(torrent: &[u8], list: &[String]) -> Option<(Vec<u8>, usize)> {
+    with_added(torrent, |t| mdm_torrent::trackers::add_if_public(t, list))
+}
+
+impl PublicTrackers {
+    /// `f` on the cache (read from the data folder the first time) and that folder. None
+    /// without a data folder.
+    fn with<R>(
+        &self,
+        f: impl FnOnce(&mut mdm_torrent::public_trackers::Cache, &Path) -> R,
+    ) -> Option<R> {
+        let dir = state_dir()?;
+        let mut cache = self.cache.lock().unwrap();
+        let cache = cache.get_or_insert_with(|| mdm_torrent::public_trackers::Cache::load(&dir));
+        Some(f(cache, &dir))
+    }
+
+    /// The list last fetched from `url` and its stamp (`Cache::stamp`, what a torrent records
+    /// once it got it); None while there is none. Never waits for a fetch.
+    pub fn current(&self, url: &str) -> Option<(u64, Vec<String>)> {
+        self.with(|c, _| Some((c.stamp(url)?, c.trackers(url).to_vec())))
+            .flatten()
+    }
+
+    /// Fetch the list at `url` when it is due (`Cache::due`: a day after a good fetch, an hour
+    /// after one that failed; another address at once), one fetch at a time, through Options →
+    /// Proxy / Socks, Connection → DNS and the chosen network adapter (`settings::own_net`). The
+    /// try is recorded before it starts, so MDM closed or crashing during it still waits the
+    /// hour, and the last good list stays. While the chosen adapter is disconnected (its kill
+    /// switch), nothing is tried.
+    pub fn refresh(&self, rt: &tokio::runtime::Handle, url: &str) {
+        use std::sync::atomic::Ordering;
+        let url = url.trim().to_owned();
+        let Ok(parsed) = url::Url::parse(&url) else {
+            return;
+        };
+        if !matches!(parsed.scheme(), "http" | "https")
+            || matches!(crate::settings::own_route(), mdm_engine::Route::Down { .. })
+            || self.busy.swap(true, Ordering::SeqCst)
+        {
+            return;
+        }
+        let now = unix_now();
+        let due = self.with(|c, dir| {
+            if !c.due(&url, now) {
+                return None;
+            }
+            c.tried(&url, now);
+            if let Err(e) = c.save(dir) {
+                tracing::warn!("public trackers: the list's cache wasn't saved: {e}");
+            }
+            Some(dir.to_owned())
+        });
+        let Some(Some(dir)) = due else {
+            self.busy.store(false, Ordering::SeqCst);
+            return;
+        };
+        let this = self.clone();
+        rt.spawn(async move {
+            let fetched =
+                mdm_torrent::public_trackers::download(&url, &dir, crate::settings::own_net())
+                    .await;
+            match fetched {
+                Ok(body) => {
+                    this.with(|c, dir| match c.fetched(&url, &body, unix_now()) {
+                        Some(n) => {
+                            if let Err(e) = c.save(dir) {
+                                tracing::warn!("public trackers: the list wasn't saved: {e}");
+                            }
+                            tracing::info!("public trackers: {n} from {url}");
+                        }
+                        None => tracing::warn!(
+                            "public trackers: {url} sent no tracker MDM may contact; the last \
+                             list stays"
+                        ),
+                    });
+                }
+                Err(e) => tracing::warn!("public trackers: {url}: {e}; the last list stays"),
+            }
+            this.busy.store(false, Ordering::SeqCst);
+        });
+    }
+}
+
 /// How the torrent session is held to the network adapter as it is (#35, #143): None without
 /// one chosen; else why torrents can't start (it isn't connected).
 pub fn route_bind(route: &mdm_engine::Route) -> Result<Option<mdm_torrent::Bind>, String> {
-    let down = |label: &str| {
+    mdm_torrent::Bind::for_route(route).map_err(|adapter| {
         crate::i18n::fmt(
             // i18n: an error: the network adapter chosen in Options (a VPN's, usually) is off or gone; {adapter} its name
             crate::i18n::t("the network adapter {adapter} is not connected"),
-            &[("adapter", label)],
+            &[("adapter", &adapter)],
         )
-    };
-    match route {
-        mdm_engine::Route::Any => Ok(None),
-        mdm_engine::Route::Down { label } => Err(down(label)),
-        // Windows: its address (strong host model, see mdm_engine::net); IPv4 when it has one.
-        #[cfg(windows)]
-        mdm_engine::Route::Bound(b) => {
-            b.v4.map(std::net::IpAddr::V4)
-                .or(b.v6.map(std::net::IpAddr::V6))
-                .map(|ip| Some(mdm_torrent::Bind::Address(ip)))
-                .ok_or_else(|| down(&b.label))
-        }
-        // Linux and macOS: its device.
-        #[cfg(not(windows))]
-        mdm_engine::Route::Bound(b) => Ok(Some(mdm_torrent::Bind::Device {
-            name: b.name.clone(),
-            v4_only: b.v6.is_none(),
-        })),
-    }
+    })
 }
 
 /// The app's one session, started on first use, as Torrent settings say (`set_config`); it
@@ -536,6 +782,9 @@ pub struct Host {
     busy: Arc<Mutex<HashSet<String>>>,
     /// What each finished action says, by info hash, for its event log (`take_outcomes`).
     outcomes: Arc<Mutex<Vec<Outcome>>>,
+    /// The torrents that finished waiting for "Keep sharing?" (#2577, `Sharing::Ask`), paused
+    /// in the session, by info hash, until the app takes them (`take_waiting`).
+    waiting: Arc<Mutex<Vec<String>>>,
     deleting: Arc<Mutex<HashMap<String, Vec<PathBuf>>>>,
     initializing: Arc<Mutex<HashMap<String, OwnershipReady>>>,
 }
@@ -561,6 +810,8 @@ pub enum Act {
     Reannounce,
     /// Trackers to add, by address (kept in its .torrent, `torrent_file`).
     AddTrackers(Vec<String>),
+    /// The public tracker list to add (#1776), unless it is private (`with_public_list`).
+    AddPublicList(Vec<String>),
     /// The files to download from now on (indexes into the torrent's list); `pause`: it isn't
     /// running in the list (stopped, or finished and shared), so it is held paused, not left to
     /// fetch the files out of sight.
@@ -582,26 +833,33 @@ pub enum Done {
     Reannounced,
     /// How many trackers were new.
     TrackersAdded(usize),
+    /// The public list: how many of its trackers were new; None: a private torrent, left as it
+    /// is.
+    PublicListAdded(Option<usize>),
     Chosen,
 }
 
 impl Host {
-    pub fn new() -> Self {
-        Host {
+    /// A host whose first session takes `wanted`: Torrent settings as the list was read
+    /// (`Settings::torrent_config`), never the engine's defaults. A magnet link Windows starts
+    /// MDM for is handled at the first frame, before the clock's first `set_config`: a session
+    /// started then took the defaults, the DHT, local discovery, UPnP and incoming connections
+    /// on whatever Torrent settings said, and kept them while it ran.
+    pub fn new(wanted: Option<Config>) -> Self {
+        let host = Host {
             cell: Arc::new(tokio::sync::Mutex::new(None)),
-            wanted: Arc::new(Mutex::new(state_dir().map(|dir| {
-                let mut cfg = Config::new(dir);
-                cfg.require_authorization = true;
-                cfg
-            }))),
+            wanted: Arc::new(Mutex::new(None)),
             running: Arc::new(Mutex::new(None)),
             cap: Arc::new(Mutex::new(None)),
             upload: Arc::new(Mutex::new(None)),
             busy: Arc::new(Mutex::new(HashSet::new())),
             outcomes: Arc::new(Mutex::new(Vec::new())),
+            waiting: Arc::new(Mutex::new(Vec::new())),
             deleting: Arc::new(Mutex::new(HashMap::new())),
             initializing: Arc::new(Mutex::new(HashMap::new())),
-        }
+        };
+        host.set_config(wanted);
+        host
     }
 
     /// Do `act` on `spec`'s torrent, in the background; its outcome comes back through
@@ -657,15 +915,31 @@ impl Host {
                 }
                 Ok(Done::TrackersAdded(added))
             }
+            Act::AddPublicList(list) => {
+                let bytes = read_kept(hash).await?;
+                let Some((with, added)) = with_public_list(&bytes, &list) else {
+                    return Ok(Done::PublicListAdded(None));
+                };
+                if with != bytes {
+                    save_torrent(hash, &with).map_err(|e| e.to_string())?;
+                    // The running session's copy too, as Add trackers does.
+                    if let Some(t) = self.get().filter(|t| t.has(hash)) {
+                        t.readd(hash, &with, false).await.map_err(err)?;
+                    }
+                }
+                Ok(Done::PublicListAdded(Some(added)))
+            }
             Act::Recheck => {
                 let t = self.session(known).await?;
                 let bytes = read_kept(hash).await?;
                 if t.has(hash) {
                     t.readd(hash, &bytes, true).await.map_err(err)?;
                 } else {
-                    // Not in the session: added paused, which checks what is there. The engine
-                    // opens (and sizes) every file at its paths when it checks, so they are
-                    // checked and handed over first, as at Start.
+                    // Not in the session: drop any preserved piece map so Recheck hashes all pieces.
+                    t.clear_piece_map(hash).await;
+                    // Added paused, which checks what is there. The engine opens (and sizes) every
+                    // file at its paths when it checks, so they are checked and handed over first,
+                    // as at Start.
                     prepare_storage(self, spec, dest, protected).await?;
                     t.add(&bytes, &spec.folder, spec.files.clone(), Vec::new(), true)
                         .await
@@ -731,7 +1005,7 @@ impl Host {
                     }
                     if pause {
                         if t.stats(hash).is_ok_and(|s| s.phase == Phase::Finished) {
-                            t.remove(hash, false).await.map_err(err)?;
+                            t.release(hash).await.map_err(err)?;
                         } else {
                             t.pause(hash).await.map_err(err)?;
                         }
@@ -919,6 +1193,42 @@ impl Host {
         Ok(())
     }
 
+    /// The torrents that finished, paused, waiting for "Keep sharing?" since last asked, by
+    /// info hash (#2577).
+    pub fn take_waiting(&self) -> Vec<String> {
+        std::mem::take(&mut *self.waiting.lock().unwrap())
+    }
+
+    /// Pause (`on` false) or share again (`on` true) finished torrents in the session, by info
+    /// hash: a metered connection's pause (#2577), and the answer to "Keep sharing?" for one
+    /// waiting for it. One no longer in the session is left out.
+    pub fn hold_sharing(&self, rt: &tokio::runtime::Handle, hashes: Vec<String>, on: bool) {
+        let Some(t) = self.get() else {
+            return;
+        };
+        if hashes.is_empty() {
+            return;
+        }
+        rt.spawn(async move {
+            for h in hashes {
+                if !t.has(&h) {
+                    continue;
+                }
+                let done = if on {
+                    t.resume(&h).await
+                } else {
+                    t.pause(&h).await
+                };
+                if let Err(e) = done {
+                    tracing::info!(
+                        "torrents: {h} was not {}: {e}",
+                        if on { "resumed" } else { "paused" }
+                    );
+                }
+            }
+        });
+    }
+
     /// The finished actions' outcomes since last asked, by info hash.
     pub fn take_outcomes(&self) -> Vec<Outcome> {
         std::mem::take(&mut *self.outcomes.lock().unwrap())
@@ -1050,7 +1360,7 @@ impl Host {
             for job in jobs {
                 let h = job.spec.hash.clone();
                 if !on {
-                    let _ = t.remove(&h, false).await;
+                    let _ = t.release(&h).await;
                 } else if t.has(&h) {
                     let _ = t.resume(&h).await;
                 } else if host.hold(&h) {
@@ -1209,15 +1519,14 @@ async fn forget_torrent(
     protected: Vec<PathBuf>,
     data: PathBuf,
 ) -> Result<Vec<PathBuf>, String> {
-    if let Some(t) = session
-        && t.has(&spec.hash)
-    {
-        // Release Windows file handles before touching the files ourselves.
-        if let Err(e) = t.remove(&spec.hash, false).await
+    if let Some(t) = session {
+        if t.has(&spec.hash)
+            && let Err(e) = t.remove(&spec.hash, false).await
             && t.has(&spec.hash)
         {
             return Err(e.to_string());
         }
+        t.clear_piece_map(&spec.hash).await;
     }
     // Nothing of this torrent may be opened by the engine on an old grant from now on.
     revoke_grant(&spec.hash);
@@ -1277,10 +1586,15 @@ async fn forget_torrent(
             }
         }
         // The parts of the pieces its unticked files shared: MDM's own, gone with it.
-        if let Err(e) =
-            mdm_torrent::authorized_storage::remove_parts(&data.join("session"), &spec.hash)
-        {
+        let session_dir = data.join("session");
+        if let Err(e) = mdm_torrent::authorized_storage::remove_parts(&session_dir, &spec.hash) {
             tracing::warn!("torrent {}: its parts files stayed: {e}", spec.hash);
+        }
+        let map = mdm_torrent::piece_map_file(&session_dir, &spec.hash);
+        if let Err(e) = std::fs::remove_file(&map)
+            && e.kind() != std::io::ErrorKind::NotFound
+        {
+            tracing::warn!("torrent {}: its piece map stayed: {e}", spec.hash);
         }
         // Keep the metadata and rename mapping if deletion failed, for recovery.
         if let Some(file) = file {
@@ -1465,14 +1779,31 @@ async fn prepare_storage_as(
                     data.clone(),
                     spec.files.clone(),
                 );
-                let now = crate::torrent_ownership::identities(&prepared.files);
+                let now = crate::torrent_ownership::identities_of(&prepared);
                 let swapped = held()
                     .lock()
                     .unwrap()
                     .insert(spec.hash.clone(), now.clone())
                     .is_some_and(|was| crate::torrent_ownership::swapped(&was, &now));
                 let hash = spec.hash.clone();
-                mdm_torrent::authorized_storage::authorize_parted(
+                // A file the engine closed to stay within its budget of open files (or was
+                // handed closed) is given again as at Start, and only if it is the very object
+                // it was handed (`held`).
+                let open_one: mdm_torrent::authorized_storage::OpenOne = {
+                    let (owner, folder, dest, hash) = (
+                        owner.clone(),
+                        spec.folder.clone(),
+                        dest.to_owned(),
+                        spec.hash.clone(),
+                    );
+                    Arc::new(move |index| {
+                        let want = held().lock().unwrap().get(&hash).and_then(|ids| {
+                            ids.iter().find(|(i, _)| *i == index).map(|(_, id)| *id)
+                        });
+                        owner.open_one(&folder, &dest, index, want)
+                    })
+                };
+                mdm_torrent::authorized_storage::authorize_lazily(
                     &data.join("session"),
                     &spec.hash,
                     &spec.folder,
@@ -1490,10 +1821,11 @@ async fn prepare_storage_as(
                         )?;
                         held().lock().unwrap().insert(
                             hash.clone(),
-                            crate::torrent_ownership::identities(&prepared.files),
+                            crate::torrent_ownership::identities_of(&prepared),
                         );
                         Ok(prepared)
                     }),
+                    open_one,
                 );
                 return Ok(swapped);
             }
@@ -1557,8 +1889,10 @@ pub struct Run {
     hash: String,
     url: url::Url,
     stopped: Arc<Mutex<bool>>,
-    /// Keep sharing once finished (D-018; off by default).
-    keep_sharing: bool,
+    /// What it does once finished (D-018, #2577).
+    sharing: Sharing,
+    /// Where it tells it finished waiting for "Keep sharing?" (`Host::waiting`).
+    waiting: Arc<Mutex<Vec<String>>>,
     /// Where its files are (`TorrentSpec::folder`).
     folder: PathBuf,
     /// Its files' Mark-of-the-Web (#40): 0 not yet, 1 once librqbit created them, 2 finished.
@@ -1575,6 +1909,7 @@ pub struct Run {
     /// checking, with the bytes last seen (`last`: done, total), not as gone or stopped.
     busy: Arc<Mutex<HashSet<String>>>,
     last: Mutex<(u64, Option<u64>)>,
+    releasing: Arc<std::sync::atomic::AtomicBool>,
 }
 
 /// The origin a torrent's files are marked with: not one website, and never the magnet link
@@ -1616,7 +1951,7 @@ impl Run {
         item: &crate::model::Item,
         known: HashSet<String>,
         limit: Option<u64>,
-        keep_sharing: bool,
+        sharing: Sharing,
         protected: Vec<PathBuf>,
     ) -> Run {
         let spec = item.torrent.as_ref().expect("torrent run has a spec");
@@ -1625,19 +1960,24 @@ impl Run {
         let own = Arc::new(Mutex::new((limit, spec.upload_limit)));
         let order = Arc::new(Mutex::new(spec.order()));
         let busy = host.busy.clone();
+        let waiting = host.waiting.clone();
         let (out, host, spec2, own2) = (state.clone(), host.clone(), spec.clone(), own.clone());
         let order2 = order.clone();
         rt.spawn(async move {
             let res = async {
                 let swapped = prepare_storage(&host, &spec2, &dest, protected).await?;
                 let t = host.session(known).await?;
-                if swapped && t.has(&spec2.hash) {
-                    // A file was replaced while it was stopped: the engine still writes to
-                    // the old one. Take it out of the session, and add it again below on the
-                    // handles just checked.
-                    t.remove(&spec2.hash, false)
-                        .await
-                        .map_err(|e| crate::errors::torrent(&e))?;
+                if swapped {
+                    if t.has(&spec2.hash) {
+                        // A file was replaced while it was stopped: the engine still writes to
+                        // the old one. Take it out of the session, and add it again below on the
+                        // handles just checked.
+                        t.remove(&spec2.hash, false)
+                            .await
+                            .map_err(|e| crate::errors::torrent(&e))?;
+                    } else {
+                        t.clear_piece_map(&spec2.hash).await;
+                    }
                 }
                 if t.has(&spec2.hash) {
                     // Its order before it asks any peer for a piece.
@@ -1685,13 +2025,15 @@ impl Run {
             hash: spec.hash.clone(),
             url,
             stopped: Arc::new(Mutex::new(false)),
-            keep_sharing,
+            sharing,
+            waiting,
             folder: spec.folder.clone(),
             marked: Arc::new(std::sync::atomic::AtomicU8::new(0)),
             limit: own,
             order,
             busy,
             last: Mutex::new((0, None)),
+            releasing: Arc::new(std::sync::atomic::AtomicBool::new(false)),
         }
     }
 
@@ -1742,6 +2084,9 @@ impl Run {
             server: None,
             at_service: None,
             finishing: None,
+            kept: None,
+            checksum_warning: None,
+            mirrors: Vec::new(),
         };
         if *self.stopped.lock().unwrap() {
             s.state = State::Cancelled;
@@ -1790,12 +2135,29 @@ impl Run {
         };
         s.error = st.error;
         self.mark_when(&t, st.phase);
-        // Done: it stops sharing (a download manager finishes downloads; D-018), unless the
-        // person chose to keep sharing.
-        if s.state == State::Done && !self.keep_sharing {
-            self.remove_in_background(&t);
+        // Done: it goes on sharing when the person said yes (D-018 as changed in #2577: on,
+        // with guard rails), stops when they said no, and, never asked yet, waits paused, not
+        // shared, for the answer.
+        if s.state == State::Done {
+            match self.sharing {
+                Sharing::Keep => {}
+                Sharing::Stop => self.release_in_background(&t),
+                Sharing::Ask => self.hold_for_answer(&t),
+            }
         }
         s
+    }
+
+    /// Paused in the session (not released: Yes shares it at once), and told to the app once.
+    fn hold_for_answer(&self, t: &Arc<Torrents>) {
+        if self
+            .releasing
+            .swap(true, std::sync::atomic::Ordering::AcqRel)
+        {
+            return;
+        }
+        self.waiting.lock().unwrap().push(self.hash.clone());
+        self.pause_in_background(t);
     }
 
     fn pause_in_background(&self, t: &Arc<Torrents>) {
@@ -1805,10 +2167,16 @@ impl Run {
         });
     }
 
-    fn remove_in_background(&self, t: &Arc<Torrents>) {
+    fn release_in_background(&self, t: &Arc<Torrents>) {
+        if self
+            .releasing
+            .swap(true, std::sync::atomic::Ordering::AcqRel)
+        {
+            return;
+        }
         let (t, hash) = (t.clone(), self.hash.clone());
         self.rt.spawn(async move {
-            let _ = t.remove(&hash, false).await;
+            let _ = t.release(&hash).await;
         });
     }
 
@@ -1819,7 +2187,7 @@ impl Run {
             if t.seen(&self.hash)
                 .is_some_and(|s| s.phase == Phase::Finished)
             {
-                self.remove_in_background(&t);
+                self.release_in_background(&t);
             } else {
                 self.pause_in_background(&t);
             }
@@ -1903,6 +2271,40 @@ pub fn details_of(t: &Torrents, hash: &str) -> Option<Details> {
         trackers: swarm.trackers,
         pieces: swarm.pieces,
         stats: Some(stats),
+    })
+}
+
+/// A finished torrent the session doesn't hold (its sharing stopped, or not started since MDM
+/// started): what its kept .torrent file says, its chosen files whole (#2477). No peers, pieces
+/// or live numbers: those are the session's. None when the file is gone or isn't this torrent.
+pub fn kept_details(spec: &TorrentSpec) -> Option<Details> {
+    let bytes = mdm_torrent::read_file(&torrent_file(&spec.hash)?).ok()?;
+    kept_details_from(spec, &bytes)
+}
+
+fn kept_details_from(spec: &TorrentSpec, bytes: &[u8]) -> Option<Details> {
+    let meta = mdm_torrent::librqbit::torrent_from_bytes(bytes).ok()?;
+    if !meta.info_hash.as_string().eq_ignore_ascii_case(&spec.hash) {
+        return None;
+    }
+    let piece_length = meta.info.data.piece_length;
+    let entries = mdm_torrent::files_from_bytes(bytes).ok()?;
+    Some(Details {
+        files: entries
+            .into_iter()
+            .enumerate()
+            .filter(|(_, f)| !f.padding)
+            .map(|(i, f)| {
+                let on = spec.files.as_ref().is_none_or(|c| c.contains(&i));
+                let done = if on { f.size } else { 0 };
+                (i, f, on, done)
+            })
+            .collect(),
+        piece_length,
+        peers: Vec::new(),
+        trackers: mdm_torrent::trackers::listed(bytes),
+        pieces: Vec::new(),
+        stats: None,
     })
 }
 
@@ -1996,6 +2398,33 @@ pub fn remote_choice(
 mod tests {
     use super::*;
 
+    /// A session started before the clock's first `set_config` (a magnet link Windows started
+    /// MDM for, handled at the first frame) takes Torrent settings, not the engine's defaults:
+    /// the DHT switched off stays off, and so do local discovery, UPnP and incoming connections.
+    #[test]
+    fn the_first_session_takes_torrent_settings_not_the_engines_defaults() {
+        let mut s = crate::settings::Settings {
+            torrent_dht: false,
+            torrent_lsd: false,
+            torrent_upnp: false,
+            torrent_incoming: false,
+            ..Default::default()
+        };
+        let dir = tempfile::tempdir().unwrap();
+        let host = Host::new(s.torrent_config(dir.path().to_owned()));
+        let wanted = host.wanted.lock().unwrap().clone().unwrap();
+        assert_eq!(
+            (wanted.dht, wanted.lsd, wanted.upnp, wanted.listen),
+            (false, false, false, false)
+        );
+        assert!(wanted.require_authorization, "as set_config gives it");
+        // Torrent settings that can't be met (the proxy asked, none set): none, so no session
+        // starts around the proxy either.
+        s.torrent_proxy = true;
+        let host = Host::new(s.torrent_config(dir.path().to_owned()));
+        assert!(host.wanted.lock().unwrap().is_none());
+    }
+
     #[test]
     fn a_debrid_torrent_is_given_the_ticked_files_paths_and_size() {
         let file = |p: &str, size, padding| mdm_torrent::FileEntry {
@@ -2032,6 +2461,86 @@ mod tests {
         );
     }
 
+    /// #1776: the public list on a torrent's kept bytes, for one being added and one already in
+    /// the list alike: after its own trackers, the info hash the same, refused trackers left out;
+    /// a private one never; a torrent that has them all, as it was. A spec saved before it reads
+    /// as having no list yet.
+    #[test]
+    fn the_public_list_goes_to_public_torrents_only() {
+        let info = |private: bool| {
+            format!(
+                "d6:lengthi5e4:name1:a12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaa{}e",
+                if private { "7:privatei1e" } else { "" }
+            )
+        };
+        let torrent = |private: bool| {
+            let own = "http://own.example/announce";
+            format!("d8:announce{}:{own}4:info{}e", own.len(), info(private)).into_bytes()
+        };
+        let list: Vec<String> = [
+            "udp://tracker.opentrackr.org:1337/announce",
+            "https://tracker.example.org/announce",
+            "http://192.168.1.1/announce",
+        ]
+        .map(String::from)
+        .to_vec();
+        let hash = |t: &[u8]| {
+            mdm_torrent::librqbit::torrent_from_bytes(t)
+                .unwrap()
+                .info_hash
+        };
+        let public = torrent(false);
+        let (with, added) = with_public_list(&public, &list).unwrap();
+        assert_eq!(added, 2);
+        assert_eq!(
+            mdm_torrent::trackers::listed(&with),
+            [
+                "http://own.example/announce",
+                "udp://tracker.opentrackr.org:1337/announce",
+                "https://tracker.example.org/announce"
+            ]
+        );
+        assert_eq!(hash(&with), hash(&public));
+        // Again (at the next start, or the same list fetched again): nothing new.
+        assert_eq!(with_public_list(&with, &list), Some((with.clone(), 0)));
+        // A newer list: only its new tracker.
+        let mut newer = list.clone();
+        newer.push("udp://tracker.new.example.org:6969/announce".into());
+        let (again, added) = with_public_list(&with, &newer).unwrap();
+        assert_eq!(added, 1);
+        assert_eq!(hash(&again), hash(&public));
+        // Private: never.
+        assert_eq!(with_public_list(&torrent(true), &list), None);
+        assert_eq!(with_public_list(b"not a torrent", &list), None);
+        // User's own trackers (#1959): public only, ordered own -> extra -> public, deduped.
+        let extra = [
+            "https://own-extra.example/announce".to_owned(),
+            "https://tracker.example.org/announce".to_owned(),
+            "http://127.0.0.1:6969/announce".to_owned(),
+        ];
+        let (with_own, n_own) = with_extra_trackers(&public, &extra).unwrap();
+        assert_eq!(n_own, 2);
+        let (with_both, n_pub) = with_public_list(&with_own, &list).unwrap();
+        assert_eq!(n_pub, 1);
+        assert_eq!(
+            mdm_torrent::trackers::listed(&with_both),
+            [
+                "http://own.example/announce",
+                "https://own-extra.example/announce",
+                "https://tracker.example.org/announce",
+                "udp://tracker.opentrackr.org:1337/announce",
+            ]
+        );
+        assert_eq!(hash(&with_both), hash(&public));
+        assert_eq!(with_extra_trackers(&torrent(true), &extra), None);
+        assert_eq!(with_extra_trackers(b"not a torrent", &extra), None);
+        // A spec saved before #1776 has no list yet.
+        let mut saved = serde_json::to_value(a_spec()).unwrap();
+        saved.as_object_mut().unwrap().remove("public_list");
+        let read: TorrentSpec = serde_json::from_value(saved).unwrap();
+        assert_eq!(read.public_list, 0);
+    }
+
     fn a_spec() -> TorrentSpec {
         TorrentSpec {
             ownership: None,
@@ -2046,7 +2555,44 @@ mod tests {
             upload_limit: None,
             in_order: false,
             ends_first: true,
+            public_list: 0,
         }
+    }
+
+    /// #2477: a finished torrent the session doesn't hold shows what its kept .torrent says:
+    /// its files (the chosen ones whole), its trackers; never another torrent's file.
+    #[test]
+    fn a_finished_torrents_page_reads_its_kept_file() {
+        let info = "d5:filesld6:lengthi5e4:pathl5:a.bineed6:lengthi7e4:pathl5:b.bineee\
+                    4:name3:set12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaae";
+        let own = "http://own.example/announce";
+        let bytes = format!("d8:announce{}:{own}4:info{info}e", own.len()).into_bytes();
+        let hash = mdm_torrent::librqbit::torrent_from_bytes(&bytes)
+            .unwrap()
+            .info_hash
+            .as_string();
+        let mut spec = a_spec();
+        spec.hash = hash;
+        spec.files = Some(vec![1]);
+        let d = kept_details_from(&spec, &bytes).unwrap();
+        let files: Vec<(String, bool, u64)> = d
+            .files
+            .iter()
+            .map(|(_, f, on, done)| (f.path.display().to_string(), *on, *done))
+            .collect();
+        assert_eq!(
+            files,
+            [
+                ("a.bin".to_owned(), false, 0),
+                ("b.bin".to_owned(), true, 7)
+            ]
+        );
+        assert_eq!(d.trackers, [own]);
+        assert_eq!(d.piece_length, 16384);
+        assert!(d.stats.is_none() && d.peers.is_empty());
+        // Another torrent's file under its name: nothing.
+        spec.hash = "ab".repeat(20);
+        assert!(kept_details_from(&spec, &bytes).is_none());
     }
 
     #[test]
@@ -2083,7 +2629,7 @@ mod tests {
     #[tokio::test]
     async fn direct_delete_reserves_hash_and_paths_until_old_metadata_cleanup_finishes() {
         let tmp = tempfile::tempdir().unwrap();
-        let host = Host::new();
+        let host = Host::new(state_dir().map(Config::new));
         let mut spec = a_spec();
         spec.folder = tmp.path().join("output");
         spec.ownership = Some(crate::torrent_ownership::Ownership {
@@ -2137,7 +2683,7 @@ mod tests {
         let tmp = tempfile::tempdir().unwrap();
         let file = tmp.path().join("keep.torrent");
         std::fs::write(&file, b"keep metadata").unwrap();
-        let host = Host::new();
+        let host = Host::new(state_dir().map(Config::new));
         let spec = a_spec();
         let name = format!("delete-error-{}", mdm_ipc::random_token());
         host.start_delete(
@@ -2335,7 +2881,87 @@ mod tests {
         assert!(!chosen_with_parts(None, &hash, &[3]));
     }
 
+    #[tokio::test]
+    async fn forget_torrent_clears_preserved_piece_map_when_out_of_session() {
+        let tmp = tempfile::tempdir().unwrap();
+        let data = tmp.path().join("data");
+        let session_dir = data.join("session");
+        std::fs::create_dir_all(&session_dir).unwrap();
+        let hash = "ab".repeat(20);
+        let map = mdm_torrent::piece_map_file(&session_dir, &hash);
+        std::fs::write(&map, [0xff]).unwrap();
+        let mut spec = a_spec();
+        spec.hash = hash.clone();
+
+        forget_torrent(
+            None,
+            None,
+            spec,
+            tmp.path().join("dest"),
+            false,
+            Vec::new(),
+            data,
+        )
+        .await
+        .unwrap();
+        assert!(
+            !map.exists(),
+            "Delete removes preserved .bitv even when out of session"
+        );
+    }
+
     /// #357: the ratio the list and the General tab share, and the seeding limit's.
+    /// #2577: with the new default limit, sharing stops once it has sent as much as it has.
+    #[test]
+    fn sharing_stops_at_a_ratio_of_one_by_default() {
+        let limits = crate::settings::Settings::default().sharing_limits();
+        let mut spec = a_spec();
+        spec.uploaded = 999;
+        assert_eq!(sharing_limit_reached(&spec, 1000, limits), None);
+        spec.uploaded = 1000;
+        assert_eq!(
+            sharing_limit_reached(&spec, 1000, limits),
+            Some(Reached::Ratio(1.0))
+        );
+    }
+
+    /// #2577: a finished torrent's row says whether it shares, and why not.
+    #[test]
+    fn a_finished_torrents_sharing_in_words() {
+        assert_eq!(ShareNow::Off.text(), None);
+        assert_eq!(ShareNow::Asking.text(), None);
+        assert_eq!(
+            ShareNow::On {
+                stops_at: Some(1.0)
+            }
+            .text()
+            .as_deref(),
+            Some("Sharing · stops at 1.00")
+        );
+        assert_eq!(
+            ShareNow::On { stops_at: None }.text().as_deref(),
+            Some("Sharing")
+        );
+        // Whole in the Status column at its default width (#2584's review).
+        assert_eq!(
+            ShareNow::Metered.text().as_deref(),
+            Some("Paused (metered)")
+        );
+        assert!(ShareNow::Metered.stoppable() && !ShareNow::Asking.stoppable());
+        assert_eq!(
+            sharing_row(ShareNow::Off, false, false, false, None),
+            "You are asked when the download finishes"
+        );
+        assert_eq!(
+            sharing_row(ShareNow::Off, false, true, true, Some(1.0)),
+            "Goes on after the download finishes, until a share ratio of 1.00"
+        );
+        assert_eq!(
+            sharing_row(ShareNow::Off, false, false, true, Some(1.0)),
+            "Stops when the download finishes"
+        );
+    }
+
     #[test]
     fn a_torrents_share_ratio() {
         assert_eq!(share_ratio(0, 0), 0.0);
@@ -2447,6 +3073,7 @@ mod tests {
             upload_limit: None,
             in_order: false,
             ends_first: true,
+            public_list: 0,
         };
         let off = SharingLimits::default();
         let ratio2 = SharingLimits {

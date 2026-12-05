@@ -16,6 +16,326 @@
     for (var i = 0; i < els.length; i++) fn(els[i]);
   }
 
+  // ---- Numbers in the page's language ----------------------------------------------------------
+  // Figures the build wrote the English way (build.py num(): data-num, data-dec, data-plus) are
+  // written the page language's way, 200.000+ and 4,9 in German; in Western digits, as everywhere
+  // on the site.
+  (function () {
+    var lang = root.getAttribute("lang") || "en";
+    if (lang === "en" || !window.Intl || !Intl.NumberFormat) return;
+    var formats = {};
+    each("[data-num]", function (el) {
+      var dec = +(el.getAttribute("data-dec") || 0);
+      try {
+        formats[dec] = formats[dec] || new Intl.NumberFormat(lang, { minimumFractionDigits: dec, maximumFractionDigits: dec, numberingSystem: "latn" });
+        el.textContent = formats[dec].format(+el.getAttribute("data-num")) + (el.hasAttribute("data-plus") ? "+" : "");
+      } catch (e) { /* stays as built */ }
+    });
+  })();
+
+  // ---- The ratings Worker's live figures (GET /api/stats), asked once per page ---------------------
+  // The tallies and the star band both read them; whatever fails (offline, a timeout, the Worker
+  // down or not answering a figure yet) leaves the build's figures as they are, silently.
+  var statsAsked = {};
+  function liveStats(api) {
+    if (!api || !window.fetch) return null;
+    if (!statsAsked[api]) {
+      var ctl = window.AbortController ? new AbortController() : null;
+      if (ctl) setTimeout(function () { ctl.abort(); }, 8000);
+      statsAsked[api] = fetch(api, { credentials: "omit", signal: ctl ? ctl.signal : undefined })
+        .then(function (res) { if (!res.ok) throw new Error(String(res.status)); return res.json(); })
+        .then(function (body) { if (!body || typeof body !== "object") throw new Error("body"); return body; });
+    }
+    return statsAsked[api];
+  }
+
+  // ---- The banner over the header: hidden for good by its close button ---------------------------
+  // (build.py announce_bar; the page's head hides it before the first paint once closed.)
+  (function () {
+    var bar = document.querySelector("[data-ann]");
+    if (!bar) return;
+    var x = bar.querySelector(".ann-x");
+    if (!x) return;
+    x.hidden = false;
+    x.addEventListener("click", function () {
+      try { localStorage.setItem("mdm-ann", bar.getAttribute("data-ann")); } catch (e) { /* this page only */ }
+      root.classList.add("ann-off");
+      var main = document.getElementById("main");
+      if (main) { main.setAttribute("tabindex", "-1"); main.focus({ preventScroll: true }); }
+    });
+  })();
+
+  // ---- The star band: GitHub's star count, as the build read it, then as the Worker reads it ----
+  // (build.py star_band.) Only a higher figure replaces the build's; a lower one is the Worker's
+  // older copy, or a mistake.
+  (function () {
+    var btn = document.querySelector("[data-stats-api]");
+    var n = btn && btn.querySelector("[data-stars]");
+    if (!n) return;
+    var baked = +n.getAttribute("data-stars") || 0;
+    var p = liveStats(btn.getAttribute("data-stats-api"));
+    if (!p) return;
+    p.then(function (body) {
+      var f = body.stars;
+      if (!f || typeof f.value !== "number" || Math.floor(f.value) !== f.value || f.value <= baked) return;
+      var lang = root.getAttribute("lang") || "en";
+      var text = String(f.value).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+      try { text = new Intl.NumberFormat(lang, { maximumFractionDigits: 0, numberingSystem: "latn" }).format(f.value); } catch (e) { /* English */ }
+      n.setAttribute("data-num", String(f.value));
+      n.textContent = text;
+    }).catch(function () { /* the build's figure stays */ });
+  })();
+
+  // ---- The tallies: split-flap counters under the crew -----------------------------------------
+  // The downloads from GitHub and the add-on's users (build.py tallies_board): the build baked in the
+  // figures it read; here they are asked again of the ratings Worker (GET /api/stats, each figure
+  // with when it was read), and once the board is in view every tile flips up from zero and
+  // settles, left to right, in about a second and a half: to the live figures when they came in
+  // time, else to the build's. A source the Worker couldn't read keeps the build's figure. Figures
+  // that come later flip just the tiles that change. Reduced motion: the final figures at once.
+  // The real number is in the text for screen readers (not a live region); the tiles are hidden.
+  (function () {
+    var board = document.querySelector("[data-tallies]");
+    if (!board) return;
+    var lang = root.getAttribute("lang") || "en";
+    var fmt = null;
+    try { fmt = new Intl.NumberFormat(lang, { maximumFractionDigits: 0, numberingSystem: "latn" }); } catch (e) { /* English below */ }
+    var baked = {};
+    try { baked = JSON.parse(board.getAttribute("data-baked") || "{}"); } catch (e) { /* none */ }
+    var figures = baked;
+    var tallies = [];
+    each("[data-sum]", function (el) {
+      tallies.push({ el: el, sources: el.getAttribute("data-sum").split(" "), text: el.querySelector("[data-tally-text]"), flaps: el.querySelector(".flaps"), tiles: [], shown: null });
+    });
+    var animate = !reduce && !!Element.prototype.animate;
+
+    function good(f) { return f && typeof f.value === "number" && f.value > 0 && Math.floor(f.value) === f.value; }
+    function total(t) {
+      var n = 0;
+      for (var i = 0; i < t.sources.length; i++) {
+        var f = figures[t.sources[i]];
+        if (!good(f)) return null;
+        n += f.value;
+      }
+      return n;
+    }
+    // The figure as the page's language writes it: [{d: digit} | {s: separator}].
+    function parts(n) {
+      var out = [];
+      var text = fmt ? fmt.format(n) : String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+      for (var i = 0; i < text.length; i++) out.push(/\d/.test(text[i]) ? { d: +text[i] } : { s: text[i] });
+      return out;
+    }
+    function el(cls, html) {
+      var e = document.createElement("span");
+      e.className = cls;
+      if (html != null) e.innerHTML = "<span></span>";
+      return e;
+    }
+    // A tile: the static upper and lower halves, and the two leaves that turn between them.
+    function tile(d) {
+      var t = el("flap");
+      var up = el("flap-half flap-up", 1), down = el("flap-half flap-down", 1);
+      var leafUp = el("flap-half flap-up flap-leaf", 1), leafDown = el("flap-half flap-down flap-leaf", 1);
+      t.appendChild(up); t.appendChild(down); t.appendChild(leafUp); t.appendChild(leafDown);
+      var o = { el: t, up: up.firstChild, down: down.firstChild, leafUp: leafUp, leafDown: leafDown, d: d, runs: [] };
+      set(o, d);
+      return o;
+    }
+    function face(d) { return d == null ? "" : String(d); }
+    function set(o, d) {
+      o.d = d;
+      o.up.textContent = o.down.textContent = face(d);
+      o.leafUp.style.visibility = o.leafDown.style.visibility = "hidden";
+    }
+    // One flip, from what the tile shows to `d`: the upper leaf falls, the lower one lands.
+    // `last`: the settling flip, slower, the leaf bouncing once as it lands.
+    function flip(o, d, ms, last) {
+      for (var i = 0; i < o.runs.length; i++) o.runs[i].cancel();
+      var from = o.d;
+      o.d = d;
+      o.up.textContent = face(d);
+      o.down.textContent = face(from);
+      o.leafUp.firstChild.textContent = face(from);
+      o.leafDown.firstChild.textContent = face(d);
+      o.leafUp.style.visibility = o.leafDown.style.visibility = "visible";
+      var half = ms / 2;
+      var fall = o.leafUp.animate([{ transform: "rotateX(0deg)", filter: "brightness(1)" }, { transform: "rotateX(-90deg)", filter: "brightness(.7)" }],
+        { duration: half, easing: "cubic-bezier(.55, 0, .9, .45)", fill: "forwards" });
+      var land = o.leafDown.animate(
+        last ? [{ transform: "rotateX(90deg)", filter: "brightness(.7)" }, { transform: "rotateX(-12deg)", filter: "brightness(1)", offset: .72 }, { transform: "rotateX(0deg)", filter: "brightness(1)" }]
+          : [{ transform: "rotateX(90deg)", filter: "brightness(.7)" }, { transform: "rotateX(0deg)", filter: "brightness(1)" }],
+        { duration: last ? half * 1.6 : half, delay: half, easing: "cubic-bezier(.2, .7, .3, 1)", fill: "both" });
+      o.runs = [fall, land];
+      land.onfinish = function () { if (o.d === d) set(o, d); };
+    }
+    // The tiles for `n`, built anew (as many as it has digits; the separators between them).
+    function build(t, n, blank) {
+      var ps = parts(n);
+      t.flaps.textContent = "";
+      t.tiles = [];
+      for (var i = 0; i < ps.length; i++) {
+        if (ps[i].s != null) {
+          var sep = document.createElement("span");
+          sep.className = "flap-sep";
+          sep.textContent = ps[i].s;
+          t.flaps.appendChild(sep);
+        } else {
+          var o = tile(blank ? null : ps[i].d);
+          o.target = ps[i].d;
+          t.tiles.push(o);
+          t.flaps.appendChild(o.el);
+        }
+      }
+    }
+    function speak(t, n) { if (t.text) t.text.textContent = fmt ? fmt.format(n) : String(n); }
+    function day() {
+      var days = [];
+      for (var k = 0; k < tallies.length; k++) {
+        for (var i = 0; i < tallies[k].sources.length; i++) {
+          var f = figures[tallies[k].sources[i]];
+          if (good(f) && f.fetched) days.push(String(f.fetched).slice(0, 10));
+        }
+      }
+      days.sort();
+      var time = board.querySelector("[data-tally-day]");
+      if (time && days.length && /^\d{4}-\d\d-\d\d$/.test(days[0])) {
+        time.setAttribute("datetime", days[0]);
+        time.textContent = days[0];
+      }
+    }
+
+    // Every tile counts up from zero (blank first, as a board does) through its digits, whole
+    // turns where it has time for them, and lands on its own digit: the first at about 0.55 s,
+    // the last at `end` ms, the others in between, left to right.
+    function run(t, n, delay, end) {
+      // Figures that come while the tiles still turn wait for them to land.
+      if (t.running) { t.pending = true; return; }
+      t.running = true;
+      if (t.tiles.length !== parts(n).filter(function (p) { return p.d != null; }).length || t.shown == null) build(t, n, t.shown == null);
+      else {
+        var ps = parts(n), j = 0;
+        for (var p = 0; p < ps.length; p++) if (ps[p].d != null) t.tiles[j++].target = ps[p].d;
+      }
+      t.shown = n;
+      speak(t, n);
+      var count = t.tiles.length, plans = [];
+      for (var i = 0; i < count; i++) {
+        var o = t.tiles[i], target = o.target;
+        var finish = count > 1 ? 550 + (end - 550) * i / (count - 1) : end;
+        var steps = [];
+        if (o.d == null) {
+          var turns = Math.max(0, Math.round((finish / 72 - target - 1) / 10));
+          for (var k = 0; k <= target + 10 * turns; k++) steps.push(k % 10);
+        } else {
+          // Already showing a figure: on from it to the new digit (no whole turns).
+          for (var d = o.d; d !== target; d = (d + 1) % 10) steps.push((d + 1) % 10);
+        }
+        plans.push({ o: o, steps: steps, every: steps.length ? finish / steps.length : 0, done: 0 });
+      }
+      var start = performance.now() + delay;
+      function frame(now) {
+        var busy = false;
+        for (var i = 0; i < plans.length; i++) {
+          var pl = plans[i];
+          if (pl.done >= pl.steps.length) continue;
+          busy = true;
+          var due = Math.min(pl.steps.length, Math.floor((now - start) / pl.every) + 1);
+          if (now < start) due = 0;
+          if (due > pl.done) {
+            pl.done = due;
+            var lastOne = due === pl.steps.length;
+            flip(pl.o, pl.steps[due - 1], lastOne ? Math.max(260, Math.min(pl.every, 300)) : Math.max(40, Math.min(pl.every * 0.92, 180)), lastOne);
+          }
+        }
+        if (busy) return requestAnimationFrame(frame);
+        t.running = false;
+        if (t.pending) {
+          t.pending = false;
+          var m = total(t);
+          if (m != null && m !== t.shown) run(t, m, 350, 700);
+        }
+      }
+      requestAnimationFrame(frame);
+    }
+
+    function show(n, t) {
+      // At once: reduced motion, or no animation in this browser.
+      if (t.tiles.length !== parts(n).filter(function (p) { return p.d != null; }).length || t.shown == null) build(t, n, false);
+      else {
+        var ps = parts(n), j = 0;
+        for (var p = 0; p < ps.length; p++) if (ps[p].d != null) set(t.tiles[j++], ps[p].d);
+      }
+      t.shown = n;
+      speak(t, n);
+    }
+
+    var started = false, live = null, waited = false, seen = false;
+    function update(first) {
+      for (var i = 0; i < tallies.length; i++) {
+        var t = tallies[i], n = total(t);
+        if (n == null || n === t.shown) continue;
+        if (animate) run(t, n, first ? i * 140 : 0, first ? 1350 : 700);
+        else show(n, t);
+      }
+      day();
+    }
+    function begin() {
+      if (started || !seen || !(live || waited)) return;
+      started = true;
+      board.setAttribute("data-run", "");
+      update(true);
+    }
+    // Merges the Worker's answer: each figure it has replaces the build's, unless the build read
+    // its own on a later day (the Worker's last good one can be older, when a source failed).
+    function merge(body) {
+      var next = {};
+      for (var k in baked) next[k] = baked[k];
+      for (var key in body) {
+        var f = body[key], had = baked[key];
+        if (!good(f)) continue;
+        if (had && had.fetched && String(f.fetched || "").slice(0, 10) < String(had.fetched).slice(0, 10)) continue;
+        next[key] = f;
+      }
+      figures = next;
+    }
+
+    if (!animate) {
+      board.setAttribute("data-run", "");
+      update(false);
+    } else {
+      // The board before it runs: blank tiles, the size the figures will have.
+      for (var i = 0; i < tallies.length; i++) {
+        var n = total(tallies[i]);
+        if (n != null) build(tallies[i], n, true);
+      }
+      board.setAttribute("data-run", "");
+      setTimeout(function () { waited = true; begin(); }, 700);
+      if ("IntersectionObserver" in window) {
+        var io = new IntersectionObserver(function (entries) {
+          for (var e = 0; e < entries.length; e++) {
+            if (entries[e].isIntersecting) { seen = true; io.disconnect(); begin(); }
+          }
+        }, { threshold: 0.6 });
+        io.observe(board);
+      } else {
+        seen = true;
+      }
+    }
+
+    var asked = liveStats(board.getAttribute("data-api"));
+    if (asked) {
+      asked
+        .then(function (body) {
+          merge(body);
+          live = body;
+          if (!animate || started) update(false);
+          else begin();
+        })
+        .catch(function () { /* the build's figures stay */ });
+    }
+  })();
+
   // ---- The crew's names ------------------------------------------------------------------------
   // A contributor's login shows over their photo on hover and focus (styles.css .face-name); at
   // the start or end of a row it slides back inside the list rather than run out of the sheet.
@@ -351,6 +671,37 @@
     });
   }
 
+  // ---- The film: YouTube's player, only once it is asked for -------------------------------
+  // Until a press on play the poster is the site's own picture and nothing comes from YouTube.
+  // Then the link (YouTube's page, for a page without scripts, or a new tab with a modifier key)
+  // gives way to the player from youtube-nocookie.com, playing, in the page's language; its title
+  // is the film's, translated with the page (data-label).
+  each("[data-film]", function (film) {
+    var link = film.querySelector(".film-play");
+    if (!link) return;
+    link.setAttribute("role", "button");
+    function play(e) {
+      if (e.type === "click" && (e.button > 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey)) return;
+      e.preventDefault();
+      var frame = document.createElement("iframe");
+      frame.src = "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(film.getAttribute("data-film")) +
+        "?autoplay=1&rel=0&playsinline=1&hl=" + encodeURIComponent(root.lang || "en");
+      frame.title = film.getAttribute("data-label") || "";
+      frame.setAttribute("allow", "autoplay; encrypted-media; picture-in-picture; fullscreen");
+      frame.setAttribute("allowfullscreen", "");
+      // YouTube's player refuses to play without knowing which site embeds it.
+      frame.referrerPolicy = "strict-origin-when-cross-origin";
+      var box = document.createElement("div");
+      box.className = "film-frame";
+      box.appendChild(frame);
+      film.replaceChildren(box);
+      film.setAttribute("data-playing", "");
+      frame.focus();
+    }
+    link.addEventListener("click", play);
+    link.addEventListener("keydown", function (e) { if (e.key === " ") play(e); });
+  });
+
   // ---- The tour: the app one window at a time -----------------------------------------------
   // A tablist of features beside a stage whose panels share one spot and crossfade. While it is
   // on screen it moves on every DWELL ms by itself, the chosen tab's line filling up to show when
@@ -469,15 +820,164 @@
     wake();
   });
 
+  // ---- The goals' clips: the real app, a few seconds, muted, looping --------------------------
+  // Each clip loads only when its block comes into view, in the site's current theme (light or
+  // dark) and in its smaller version on a phone; it pauses out of view and stays still for anyone
+  // who asked for less motion (the still frame is all they get). Its button pauses it for good.
+  (function () {
+    var figs = document.querySelectorAll("[data-clip]");
+    if (!figs.length || !window.IntersectionObserver) return;
+    var still = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
+    var night = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+    function theme() {
+      var t = root.getAttribute("data-theme");
+      if (t === "light" || t === "dark") return t;
+      return night && night.matches ? "dark" : "light";
+    }
+    function moving() { return !(still && still.matches); }
+    function source(v, src, type) {
+      var s = document.createElement("source");
+      s.src = src;
+      s.type = type;
+      v.appendChild(s);
+    }
+    function load(fig) {
+      var v = fig.querySelector("video");
+      var th = theme();
+      // Only the site's own clips: a folder name under /assets/goals/ and a size suffix, checked.
+      var dir = fig.getAttribute("data-clip") || "";
+      var small = fig.getAttribute("data-small") || "";
+      if (!/^[a-z0-9-]+$/.test(dir) || !/^-[0-9]+$/.test(small)) return null;
+      var size = window.innerWidth <= 720 ? small : "";
+      var key = th + size;
+      if (fig.getAttribute("data-key") === key) return v;
+      fig.setAttribute("data-key", key);
+      fig.classList.remove("is-playing");
+      v.pause();
+      while (v.firstChild) v.removeChild(v.firstChild);
+      var folder = "/assets/goals/" + dir + "/";
+      v.poster = folder + "poster-" + th + ".webp";
+      var base = folder + "clip-" + th + size;
+      source(v, base + ".webm", "video/webm");
+      source(v, base + ".mp4", "video/mp4");
+      v.load();
+      return v;
+    }
+    function play(fig) {
+      if (!moving() || fig.getAttribute("data-paused") === "1" || fig.getAttribute("data-seen") !== "1") return;
+      var v = load(fig);
+      if (!v) return;
+      var p = v.play();
+      if (p && p.catch) p.catch(function () { /* the browser said no: the still frame stays */ });
+    }
+    function stop(fig) {
+      var v = fig.querySelector("video");
+      if (v) v.pause();
+    }
+    var watch = new IntersectionObserver(function (entries) {
+      for (var i = 0; i < entries.length; i++) {
+        var fig = entries[i].target;
+        fig.setAttribute("data-seen", entries[i].isIntersecting ? "1" : "0");
+        if (entries[i].isIntersecting) play(fig); else stop(fig);
+      }
+    }, { rootMargin: "120px 0px" });
+    function setUp() {
+      for (var i = 0; i < figs.length; i++) {
+        var fig = figs[i];
+        var button = fig.querySelector(".goal-toggle");
+        if (button) button.hidden = !moving();
+        if (!moving()) {
+          stop(fig);
+          fig.classList.remove("is-playing");
+        } else if (fig.getAttribute("data-seen") === "1") {
+          play(fig);
+        }
+      }
+    }
+    for (var i = 0; i < figs.length; i++) {
+      (function (fig) {
+        var v = fig.querySelector("video");
+        v.addEventListener("playing", function () { fig.classList.add("is-playing"); });
+        var button = fig.querySelector(".goal-toggle");
+        if (button) {
+          button.addEventListener("click", function () {
+            var paused = fig.getAttribute("data-paused") === "1";
+            fig.setAttribute("data-paused", paused ? "0" : "1");
+            button.setAttribute("aria-pressed", String(!paused));
+            if (paused) play(fig); else stop(fig);
+          });
+        }
+        watch.observe(fig);
+      })(figs[i]);
+    }
+    setUp();
+    function again() {
+      for (var i = 0; i < figs.length; i++) {
+        if (figs[i].getAttribute("data-key")) {
+          if (figs[i].getAttribute("data-seen") === "1") play(figs[i]);
+          else figs[i].removeAttribute("data-key");
+        }
+      }
+    }
+    if (still && still.addEventListener) still.addEventListener("change", setUp);
+    if (night && night.addEventListener) night.addEventListener("change", again);
+    if (window.MutationObserver) {
+      new MutationObserver(again).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+    }
+  })();
+
+  // ---- What's new: narrowed as you type ---------------------------------------------------------
+  // Every word typed must be in an item (its title, its line, where it runs, its page), accents and
+  // case aside; goals left empty fold away, and the count says how many are left. ?q= fills it in.
+  (function () {
+    var tools = document.querySelector("[data-wn-search]");
+    if (!tools) return;
+    var input = tools.querySelector("input");
+    var count = tools.querySelector(".wn-count");
+    var empty = document.querySelector(".wn-empty");
+    var groups = document.querySelectorAll("[data-wn-group]");
+    var total = +count.getAttribute("data-total");
+    function fold(s) {
+      s = s.toLowerCase();
+      return s.normalize ? s.normalize("NFD").replace(/[\u0300-\u036f]/g, "") : s;
+    }
+    var items = [];
+    each(".wn-item", function (el) { items.push({ el: el, text: fold(el.textContent) }); });
+    function run() {
+      var words = fold(input.value).split(/\s+/).filter(Boolean);
+      var shown = 0;
+      for (var i = 0; i < items.length; i++) {
+        var ok = true;
+        for (var w = 0; w < words.length && ok; w++) ok = items[i].text.indexOf(words[w]) !== -1;
+        items[i].el.hidden = !ok;
+        if (ok) shown++;
+      }
+      for (var g = 0; g < groups.length; g++) {
+        groups[g].hidden = !groups[g].querySelector(".wn-item:not([hidden])");
+      }
+      empty.hidden = shown !== 0;
+      count.textContent = words.length ? t("{n} of {total}").replace("{n}", shown).replace("{total}", total) : "";
+    }
+    tools.hidden = false;
+    var q = /[?&]q=([^&]*)/.exec(location.search);
+    if (q) {
+      try { input.value = decodeURIComponent(q[1].replace(/\+/g, " ")); } catch (e) { /* not a word */ }
+    }
+    input.addEventListener("input", run);
+    run();
+  })();
+
   // ---- Your system -------------------------------------------------------------------------
   // Each system's card (.os-card[data-os]) carries its main file and label; the download
-  // buttons take the visitor's, and the cards mark it. Phones and tablets keep Windows and see
-  // that it's a desktop app.
+  // buttons take the visitor's, and the cards mark it. An Android phone gets the Android app's
+  // card (build.py get_android); other phones and tablets keep Windows and see that it's a
+  // desktop app.
   function detect() {
     var uad = navigator.userAgentData;
     var platform = ((uad && uad.platform) || navigator.platform || "").toLowerCase();
     var ua = (navigator.userAgent || "").toLowerCase();
-    if (/android|iphone|ipad|ipod|mobile/.test(ua) || (uad && uad.mobile)) return "mobile";
+    if (ua.indexOf("android") >= 0 || platform === "android") return "android";
+    if (/iphone|ipad|ipod|mobile/.test(ua) || (uad && uad.mobile)) return "mobile";
     // iPadOS reports a Mac; a touch screen gives it away.
     if (platform.indexOf("mac") === 0 && navigator.maxTouchPoints > 1) return "mobile";
     if (platform.indexOf("win") === 0 || ua.indexOf("windows") >= 0) return "windows";

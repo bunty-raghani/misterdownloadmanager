@@ -8,7 +8,7 @@
 
 use egui::Color32;
 
-use crate::palette::{Palette, Segments};
+use crate::palette::{CLASSIC, Palette, Segments};
 
 /// The colours a derived palette starts from.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -207,12 +207,16 @@ pub fn derive(s: &Seeds) -> Palette {
     }
     let scroll_track = mix(bg, surface, 0.5);
     let thumb = readable(toward(scroll_track, 0.45), scroll_track, 3.0);
+    // A file type's colour on the phone's tiles: the classic hue, readable on this surface.
+    let kind = |c: Color32| readable(c, mix(surface, bg, 0.5), 4.5);
     Palette {
         dark,
         focus_line_straight: false,
         access_keys_always: false,
         tree_chevrons: dark,
         segments,
+        // The phone's bar: the same rows (they were made from this surface already).
+        phone_segments: segments,
         window: bg,
         text,
         text_disabled: disabled,
@@ -371,6 +375,21 @@ pub fn derive(s: &Seeds) -> Palette {
         caption_close_inactive: Color32::TRANSPARENT,
         caption_glyph_inactive: Color32::TRANSPARENT,
         caption_edge_inactive: Color32::TRANSPARENT,
+        // MDM's green stays MDM's whatever the theme: its go actions read as the same button.
+        go: CLASSIC.light.go,
+        go_edge: CLASSIC.light.go_edge,
+        go_ink: CLASSIC.light.go_ink,
+        // The phone's older parts from the same seeds (its colours are phonekit.rs `Tones`, MDM's
+        // own whatever the theme).
+        phone_button: button,
+        phone_button_border: toward(button, 0.16),
+        phone_button_bottom: toward(button, 0.24),
+        phone_kind_video: kind(CLASSIC.light.phone_kind_video),
+        phone_kind_program: kind(CLASSIC.light.phone_kind_program),
+        phone_kind_torrent: kind(CLASSIC.light.phone_kind_torrent),
+        phone_kind_compressed: kind(CLASSIC.light.phone_kind_compressed),
+        phone_kind_music: kind(CLASSIC.light.phone_kind_music),
+        phone_kind_document: kind(CLASSIC.light.phone_kind_document),
         drop_edge: toward(bg, 0.4),
         egui_panel: bg,
         egui_window: surface,
@@ -410,6 +429,7 @@ pub fn strengthen(p: &mut Palette) {
         &mut p.toolbar_line,
         &mut p.menubar_line,
         &mut p.egui_window_border,
+        &mut p.phone_button_border,
     ] {
         *c = edge;
     }
@@ -428,6 +448,7 @@ pub fn strengthen(p: &mut Palette) {
     p.button_bottom = p.accent;
     p.button_default_border = p.accent;
     p.muted = readable(p.muted, p.window, 7.0);
+    p.phone_button_bottom = p.accent;
     p.chevron = p.text;
     p.combo_chevron = p.text;
     p.sort_arrow = p.text;

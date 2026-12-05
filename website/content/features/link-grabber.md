@@ -1,10 +1,10 @@
 ---
 name: Link grabber
-title: Link grabber and archive extraction
+title: Link grabber: download all links from a page, a folder, Drive, GitHub or a pasted list
 headline: Every link on a page. Only the ones you tick.
 line: A page's links gathered, sorted into packages and checked online, then the archives unpacked when they arrive.
 lede: Link grabber collects many links at once, from the browser, a text file or the clipboard. It sorts them into packages, shows which ones are really there, and MDM can unpack the archives once they are downloaded.
-description: Mister Download Manager's link grabber collects a page's links, sorts them into packages, checks which are online and extracts the archives they bring.
+description: Mister Download Manager's Link grabber lists every link on a page, in a folder, in a shared Google Drive folder or a GitHub release, checks them, sorts them into packages and unpacks the archives.
 group: downloading
 order: 70
 since: 0.5
@@ -22,9 +22,19 @@ link. You can also import a text file or an `.ef2` export with **Tasks → Impor
 the download list, or open **Tasks → Link grabber...** and paste any text with **Ctrl+V**: every
 web address in it is added. Copied a list of links, or a forum post with links in it?
 **Tasks → Add batch download from clipboard** (Ctrl+B) opens Link grabber with every http, ftp and
-magnet link in the text, each once, ticked.
+magnet link in the text, each once, ticked. A `thunder://`, `flashget://` or `qqdl://` link is
+unwrapped to the address inside it.
 
 A link that is already in your download list goes under **Already in the list**, unticked.
+
+## Models, datasets and releases
+
+Paste the address of a **Hugging Face** model or dataset, or of a folder in one, or of a **GitHub
+release**, and Link grabber lists every file in it with its size and folder, unticked. Tick what
+you need: it downloads as one group into a folder named after the address, with the repository's
+folders kept, and each file is checked against the SHA-256 the site publishes. Gated models work
+with your Hugging Face access token, saved in **Options → Sites Logins**. See
+[Models, datasets and releases](/help/link-grabber.html#models-datasets-and-releases).
 
 ## Sorted into packages
 
@@ -58,3 +68,15 @@ A split archive is extracted once its last volume is in. Extraction is careful: 
 would lead outside the folder is left out, an archive that would fill the disk stops first, and
 an existing file is never overwritten. The archive itself goes to the Recycle Bin only when you
 ask.
+
+<!--@coming 0.6.0-->
+
+## Whole folders
+
+Give it an FTP folder or a web server's "Index of" page and it lists every file in it, keeping
+the folder tree. See [Folders, Drive, GitHub and ZIPs](/features/pick-files.html).
+
+## Click'n'Load
+
+A link site's **Click'n'Load** button can send its links, with their archive password, to Link
+grabber. It is off by default, works on this computer only and asks for each site.

@@ -20,7 +20,22 @@ const LATEST: &str = "https://api.github.com/repos/anefzaoui/misterdownloadmanag
 /// The repository on GitHub (`owner/name`): its release pages when GitHub's API refuses for its
 /// rate limit (#1337).
 const REPO_PATH: &str = "anefzaoui/misterdownloadmanager";
-pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+/// The running version (`0.6.0-pre.1` between releases, `0.6.0` for one): mdm-version, from
+/// Cargo.toml's one line.
+pub const VERSION: &str = mdm_version::VERSION;
+
+/// The version About shows: [`VERSION`], or on Android the package's own `versionName` (the same
+/// version unless a build was given another, android/RELEASING.md).
+#[cfg(target_os = "android")]
+pub fn shown_version() -> &'static str {
+    crate::android::version()
+}
+
+/// The version About shows: [`VERSION`] (Android's is the package's own).
+#[cfg(not(target_os = "android"))]
+pub fn shown_version() -> &'static str {
+    VERSION
+}
 pub const COMMIT: &str = env!("MDM_COMMIT");
 /// While MDM runs, the automatic check comes again this often (it also checks at every start).
 pub const CHECK_EVERY: i64 = 24 * 3600;
@@ -72,9 +87,25 @@ pub fn page_url(doc: &str, lang: &str) -> String {
 /// The website's page that thanks everyone who sent a pull request, opened an issue or joined a
 /// conversation (About's **Contributors**), in the language `lang` when the site has it. Not a
 /// guide page: [`page_url`] would map it under `/help/`.
-fn contributors_page(lang: &str) -> String {
+pub(crate) fn contributors_page(lang: &str) -> String {
     let folder = site_lang(lang).map(|l| format!("/{l}")).unwrap_or_default();
     format!("{SITE}{folder}/contributors.html")
+}
+
+/// The website's privacy policy (what MDM sends and keeps), in the language `lang` when the site
+/// has it: About's **Privacy policy** and the phone's Settings → Help. Google Play asks for it
+/// inside the app, not only on the store's listing.
+pub fn privacy_page(lang: &str) -> String {
+    let folder = site_lang(lang).map(|l| format!("/{l}")).unwrap_or_default();
+    format!("{SITE}{folder}/privacy.html")
+}
+
+/// [`privacy_page`] in the browser, in the interface language. Never in an off-screen test run
+/// (MDM_OFFSCREEN), whose clicks come from scripts.
+pub fn open_privacy() {
+    if !crate::offscreen() {
+        crate::launch::open(privacy_page(crate::i18n::code()));
+    }
 }
 
 /// Open a page of the user guide on the website, in the interface language when the site has
@@ -370,19 +401,12 @@ fn changelog_section(text: &str, version: &str) -> Option<(String, String)> {
 
 /// The version a release's tag names (`v0.5.2` → `0.5.2`), or why there is none.
 fn version_of(tag: &str) -> Result<&str, String> {
-    let version = tag.trim().trim_start_matches(['v', 'V']);
     // A number MDM can't read ("next", "1.x") would compare as 0 and pass for older: no answer
     // is better than a wrong one.
-    let numeric = version
-        .split_once('-')
-        .map_or(version, |(main, _)| main)
-        .split('.')
-        .all(|p| p.parse::<u64>().is_ok());
-    if version.is_empty() || !numeric {
+    mdm_version::tag_version(tag).ok_or_else(|| {
         // i18n: why updates could not be checked: the newest release on the site has no number
-        return Err(crate::i18n::t("the release has no version").to_owned());
-    }
-    Ok(version)
+        crate::i18n::t("the release has no version").to_owned()
+    })
 }
 
 /// GitHub's latest-release JSON against the running `current` version.
@@ -414,23 +438,10 @@ fn parse_release(json: &str, current: &str) -> Result<Found, String> {
     }))
 }
 
-/// `a` is a later version than `b` (numeric parts; a pre-release `-…` counts before its
-/// release).
+/// `a` is a later version than `b`: SemVer's order (a pre-release before its release,
+/// `0.6.0-pre.1` < `0.6.0-pre.2` < `0.6.0`), mdm-version's.
 pub fn newer(a: &str, b: &str) -> bool {
-    fn key(v: &str) -> (Vec<u64>, bool) {
-        let (main, pre) = v.split_once('-').map_or((v, false), |(m, _)| (m, true));
-        (
-            main.split('.')
-                .map(|p| p.trim().parse().unwrap_or(0))
-                .collect(),
-            !pre,
-        )
-    }
-    let (mut ka, mut kb) = (key(a), key(b));
-    let n = ka.0.len().max(kb.0.len());
-    ka.0.resize(n, 0);
-    kb.0.resize(n, 0);
-    ka > kb
+    mdm_version::newer(a, b)
 }
 
 /// Help → Check for updates... (and the automatic check when it finds one).
@@ -894,6 +905,40 @@ fn link_texts(line: &str) -> String {
 // ---------------------------------------------------------------------------------------------
 // About
 
+/// MDM's maintainer and his GitHub profile: About's credit line on Android. A name: never
+/// translated.
+pub(crate) const AUTHOR: (&str, &str) = ("Ahmed Nefzaoui", "https://github.com/anefzaoui");
+
+/// A template's text and its `{name}` placeholders, in its order: `("Made by ", None)`,
+/// `("author", Some(..))`... (a translation may put them the other way round).
+pub(crate) fn template_parts<'a>(template: &'a str, names: &[&str]) -> Vec<(&'a str, bool)> {
+    let mut out = Vec::new();
+    let mut rest = template;
+    while !rest.is_empty() {
+        let next = names
+            .iter()
+            .filter_map(|n| {
+                let tag = format!("{{{n}}}");
+                rest.find(&tag).map(|i| (i, tag.len()))
+            })
+            .min();
+        match next {
+            Some((i, len)) => {
+                if i > 0 {
+                    out.push((&rest[..i], false));
+                }
+                out.push((&rest[i + 1..i + len - 1], true));
+                rest = &rest[i + len..];
+            }
+            None => {
+                out.push((rest, false));
+                break;
+            }
+        }
+    }
+    out
+}
+
 pub struct About;
 
 impl About {
@@ -904,7 +949,10 @@ impl About {
             ctx,
             "about",
             "About Mister Download Manager",
-            [420.0, 236.0 + extra],
+            [
+                420.0,
+                236.0 + extra + crate::app::phone::phone_buttons_extra(ctx, 1),
+            ],
             false,
             winui::BG(),
             |ui, o| {
@@ -930,16 +978,20 @@ impl About {
                 );
                 let version = crate::i18n::fmt(
                     crate::i18n::t("Version {version} ({commit})"),
-                    &[("version", VERSION), ("commit", COMMIT)],
+                    &[("version", shown_version()), ("commit", COMMIT)],
                 );
-                // Copyable: bug reports ask for it.
-                let rect = winui::text(&p, o.x + 80.0, o.y + 46.0, &version, winui::MUTED());
-                winui::copyable(ui, rect, "about-version", &version, false);
-                spoken_line(
+                // Copyable: bug reports ask for it. A read-only text box to a screen reader,
+                // which says it ("Version ...": no name of its own, no second node).
+                winui::select_fit_named(
                     ui,
-                    r(o, 80.0, 32.0, 324.0, 18.0),
-                    "about-version-line",
+                    o.x + 80.0,
+                    o.y + 46.0,
                     &version,
+                    winui::MUTED(),
+                    o.x + 404.0,
+                    false,
+                    None,
+                    "about-version",
                 );
                 let about = crate::i18n::t(
                     "The download manager you already know, rebuilt to be faster. Free and open source under the GNU GPL, version 3 or later. Videos are found by yt-dlp; torrents run on librqbit.",
@@ -952,9 +1004,44 @@ impl About {
                     "about-text",
                     about,
                 );
+                let mut below = o.y + 72.0 + 13.0 * lines as f32;
+                // Who makes it: the maintainer and the contributors, each a link (his GitHub
+                // profile; the website's contributors page in this language). On Android (and in
+                // the phone's preview on a desktop, MDM_PHONE).
+                if cfg!(target_os = "android") || crate::app::phone::active(ui.ctx()) {
+                    // i18n: About on Android: who makes MDM; {author} is the maintainer's name and {contributors} the word "contributors", both shown as links (keep both placeholders)
+                    let template = crate::i18n::t("{author} and {contributors}");
+                    // i18n: About on Android: the link to the website's list of the people who contributed to MDM, in "{author} and {contributors}"
+                    let contributors = crate::i18n::mark("contributors");
+                    let base = below + 6.0;
+                    let mut x = o.x + 80.0;
+                    for (part, tag) in template_parts(template, &["author", "contributors"]) {
+                        match (tag, part) {
+                            (true, "author") => {
+                                if winui::link(ui, &p, x, base, AUTHOR.0, "android-author") {
+                                    crate::launch::open(AUTHOR.1);
+                                }
+                                x += winui::text_width(&p, AUTHOR.0);
+                            }
+                            (true, _) => {
+                                if winui::link(ui, &p, x, base, contributors, "android-people")
+                                    && !crate::offscreen()
+                                {
+                                    crate::launch::open(contributors_page(crate::i18n::code()));
+                                }
+                                x += winui::text_width(&p, crate::i18n::t(contributors));
+                            }
+                            (false, text) => {
+                                winui::text(&p, x, base, text, winui::MUTED());
+                                x += winui::text_width(&p, text);
+                            }
+                        }
+                    }
+                    below += 6.0 + 13.0;
+                }
                 // The links in a row, 18 px apart; one that would pass the paragraph's right
                 // edge (a long translation) starts the next row.
-                let (mut x, mut y) = (o.x + 80.0, o.y + 72.0 + 13.0 * lines as f32 + 14.0);
+                let (mut x, mut y) = (o.x + 80.0, below + 14.0);
                 let mut place = |label: &str| {
                     let w = winui::text_width(&p, crate::i18n::t(label));
                     if x > o.x + 80.0 && x + w > o.x + 404.0 {
@@ -964,11 +1051,13 @@ impl About {
                     x += w + 18.0;
                     at
                 };
-                let (home, source, people, credits) = (
+                let (home, source, people, credits, privacy) = (
                     place("Home page"),
                     place("Source code"),
                     place("Contributors"),
                     place("Licenses and credits"),
+                    // i18n: About's link: the website's privacy policy (what MDM sends and keeps)
+                    place("Privacy policy"),
                 );
                 if winui::link(ui, &p, home.0, home.1, "Home page", "home") {
                     open_page("");
@@ -993,6 +1082,9 @@ impl About {
                 ) {
                     crate::launch::open(format!("{REPO}/blob/main/ATTRIBUTION.md"));
                 }
+                if winui::link(ui, &p, privacy.0, privacy.1, "Privacy policy", "privacy") {
+                    open_privacy();
+                }
                 // Its own row under them: the creator's Sponsors page (Help → Support MDM).
                 y += 22.0;
                 if winui::link(
@@ -1007,15 +1099,12 @@ impl About {
                 }
                 // The last row ends above OK (at 204 when it fits as planned).
                 crate::dialogs::grow_px(ui.ctx(), "about", y + 12.0 - (o.y + 194.0));
-                let ok = winui::button(
-                    ui,
-                    r(o, 336.0, 204.0 + extra, 73.0, 21.0),
-                    "OK",
-                    ButtonKind::Default,
-                    false,
-                    None,
-                )
-                .clicked();
+                let ok_at = if crate::app::phone::active(ui.ctx()) {
+                    crate::app::phone::button_rects(o, 204.0 + extra, 420.0, 1, true).0[0]
+                } else {
+                    r(o, 336.0, 204.0 + extra, 73.0, 21.0)
+                };
+                let ok = winui::button(ui, ok_at, "OK", ButtonKind::Default, false, None).clicked();
                 if ok || winui::escape_pressed(ui) || winui::enter_pressed(ui) {
                     Outcome::Closed
                 } else {
@@ -1030,7 +1119,7 @@ impl About {
 // Keyboard shortcuts
 
 /// Every shortcut the main window answers (keep in step with `app.rs` and `list.rs`).
-const SHORTCUTS: [(&str, &str); 29] = [
+const SHORTCUTS: [(&str, &str); 30] = [
     ("Ctrl+N", "Add a download (Add URL)"),
     (
         "Ctrl+B",
@@ -1040,6 +1129,8 @@ const SHORTCUTS: [(&str, &str); 29] = [
     ("F3", "Find the next match"),
     ("Enter", "Open the selected download"),
     ("Alt+Enter", "Properties of the selected download"),
+    // #1368, as Explorer's (where no menu bar title of the language takes P).
+    ("Alt+P", "Show or hide the preview pane"),
     ("Ctrl+M / F2", "Move or rename the selected download"),
     ("Delete", "Delete the selected downloads (asks first)"),
     (
@@ -1219,7 +1310,7 @@ impl TellFriend {
         TellFriend { said: None }
     }
 
-    fn message() -> String {
+    pub(crate) fn message() -> String {
         crate::i18n::fmt(
             crate::i18n::t(
                 "I download with Mister Download Manager: fast, free, and it looks like the download manager you already know. {link}",
@@ -1396,6 +1487,45 @@ mod tests {
         assert!(!newer("0.1.0", "0.1.0"));
         assert!(!newer("0.1.0-beta", "0.1.0"));
         assert!(!newer("0.0.9", "0.1.0"));
+        // Numbered pre-releases (main between releases): tools/release/version-cases.json has
+        // the rest, tested in mdm-version.
+        assert!(newer("0.6.0-pre.2", "0.6.0-pre.1"));
+        assert!(newer("0.6.0-pre.10", "0.6.0-pre.2"));
+        assert!(newer("0.6.0-pre.1", "0.5.2"));
+        assert!(!newer("0.6.0-pre.1", "0.6.0"));
+    }
+
+    /// What the update check answers a pre-release (main's builds) and a release, by the tag
+    /// GitHub names as the latest.
+    #[test]
+    fn a_pre_release_is_offered_its_release_and_nothing_older() {
+        let feed = |tag: &str| {
+            format!(r#"{{"tag_name":"{tag}","published_at":"2026-12-04T10:00:00Z","assets":[]}}"#)
+        };
+        let latest =
+            |tag: &str, current: &str| parse_release(&feed(tag), current).unwrap() == Found::Latest;
+        assert!(
+            latest("v0.5.2", "0.6.0-pre.1"),
+            "an older release isn't offered"
+        );
+        assert!(!latest("v0.6.0", "0.6.0-pre.1"), "its release is");
+        assert!(
+            latest("v0.6.0-pre.1", "0.6.0-pre.1"),
+            "the same build isn't"
+        );
+        assert!(
+            !latest("v0.6.0-pre.2", "0.6.0-pre.1"),
+            "a later pre-release is newer"
+        );
+        assert!(
+            latest("v0.6.0-pre.1", "0.6.0"),
+            "a release is never offered its pre-release"
+        );
+        assert!(!latest("v0.6.0", "0.5.2"));
+        assert!(
+            !latest("v0.6.0-rc.1", "0.6.0-pre.1"),
+            "SemVer: rc after pre"
+        );
     }
 
     #[test]
@@ -1510,12 +1640,18 @@ mod tests {
         Ok(test_client(false))
     }
 
-    /// The API at `feed`; GitHub's pages on a port nothing listens on.
-    fn api_only(feed: &str) -> Sources {
-        let closed = {
-            let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-            l.local_addr().unwrap()
-        };
+    /// A port on this computer that refuses every connection for as long as the socket lives:
+    /// bound, never listened on. A port bound, read and let go could be given to another test's
+    /// server meanwhile, and a request meant to be refused then waited on that server (#1575).
+    fn refusing() -> (tokio::net::TcpSocket, std::net::SocketAddr) {
+        let socket = tokio::net::TcpSocket::new_v4().unwrap();
+        socket.bind(([127, 0, 0, 1], 0).into()).unwrap();
+        let addr = socket.local_addr().unwrap();
+        (socket, addr)
+    }
+
+    /// The API at `feed`; GitHub's pages at `closed`, a port that refuses (`refusing`).
+    fn api_only(feed: &str, closed: std::net::SocketAddr) -> Sources {
         Sources {
             feed: feed.to_owned(),
             web: format!("http://{closed}/web"),
@@ -1532,10 +1668,18 @@ mod tests {
             .unwrap();
         rt.block_on(async {
             let client = test_client(true);
+            let (_refusing, closed) = refusing();
             let check = |feed: String| {
                 let client = client.clone();
                 async move {
-                    fetch(&client, &pages, &api_only(&feed), "0.5.2", Install::Source).await
+                    fetch(
+                        &client,
+                        &pages,
+                        &api_only(&feed, closed),
+                        "0.5.2",
+                        Install::Source,
+                    )
+                    .await
                 }
             };
             let newer = feed(
@@ -1552,7 +1696,10 @@ mod tests {
             for (status, body) in [
                 // GitHub's rate limit, and its pages not answering either.
                 ("403 Forbidden", r#"{"message":"API rate limit exceeded"}"#),
-                ("403 Forbidden", r#"{"message":"Repository access blocked"}"#),
+                (
+                    "403 Forbidden",
+                    r#"{"message":"Repository access blocked"}"#,
+                ),
                 ("500 Internal Server Error", ""),
                 ("200 OK", r#"{"tag_name":"v9.0.0","#),
                 ("200 OK", "[]"),
@@ -1562,10 +1709,6 @@ mod tests {
                 assert!(check(url).await.is_err(), "{status} {body}");
             }
             // Nothing listening: a network error.
-            let closed = {
-                let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-                l.local_addr().unwrap()
-            };
             assert!(check(format!("http://{closed}/latest")).await.is_err());
         });
     }
@@ -1789,6 +1932,25 @@ mod tests {
             .filter_map(|l| l.trim().strip_prefix("(\"")?.split('"').next())
             .collect();
         assert_eq!(codes, SITE_LANGS);
+    }
+
+    #[test]
+    fn a_templates_links_in_its_own_order() {
+        let names = ["author", "contributors"];
+        assert_eq!(
+            template_parts("{author} and {contributors}", &names),
+            vec![("author", true), (" and ", false), ("contributors", true)]
+        );
+        assert_eq!(
+            template_parts("{contributors} y {author}.", &names),
+            vec![
+                ("contributors", true),
+                (" y ", false),
+                ("author", true),
+                (".", false)
+            ]
+        );
+        assert_eq!(template_parts("no tags", &names), vec![("no tags", false)]);
     }
 
     #[test]

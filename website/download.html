@@ -77,14 +77,26 @@
             </dl>
             <a class="btn btn-line" href="{{FILE_APPIMAGE}}"><svg class="os-ico" aria-hidden="true"><use href="#os-linux"/></svg> Download the AppImage</a>
           </li>
+          <!-- The phone: the Android app's two editions (build.py get_android) and its files, the
+               universal APK first, then the smaller ones per processor in plain words. -->
+          <li class="service os-card dl-droid" id="android" data-os="android" data-href="/android.html" data-label="Get the Android app">
+            <h2 class="h3like"><svg class="os-ico" aria-hidden="true"><use href="#os-android"/></svg> Android <small>8.0 and later · phones and tablets</small></h2>
+            <p class="service-tags">{{ANDROID_TAG}}</p>
+            <!--@editions-sheet-->
+            <dl class="fields dl-droid-files">
+              <!--@android-files-->
+            </dl>
+            <p class="dl-droid-fine"><a href="/android.html">See the Android app, screen by screen</a>. <!--@android-credits--></p>
+          </li>
         </ul>
-        <p class="fine" data-mobile-note hidden>It's a desktop app: open this page on your computer to download it.</p>
+        <p class="fine" data-mobile-note hidden>It's for computers and Android phones: open this page on your computer to download it.</p>
         <ul class="sender-list repo-list" role="list">
           <li><a href="{{REPO}}/releases/tag/v{{VERSION}}"><svg aria-hidden="true"><use href="#i-tag"/></svg><span><b>All files and checksums</b><small>Version {{VERSION}} on GitHub Releases, with SHA256SUMS.txt</small></span></a></li>
           <li><a href="/contributing.html#getting-set-up"><svg aria-hidden="true"><use href="#i-code"/></svg><span><b>Build it from source</b><small>cargo build, on Windows, macOS or Linux</small></span></a></li>
           <li><a href="{{REPO}}"><svg aria-hidden="true"><use href="#i-github"/></svg><span><b>The project on GitHub</b><small>Code, issues and every release</small></span></a></li>
           <li><a href="/code-signing-policy.html"><svg aria-hidden="true"><use href="#i-seal"/></svg><span><b>Code signing policy</b><small>What is signed, who approves it, and privacy</small></span></a></li>
         </ul>
+        <!--@rate-->
       </div>
     </section>
 
@@ -92,9 +104,10 @@
       <h2 id="extension">The browser extension</h2>
       <p>It hands your browser's downloads to MDM with their cookies, adds <b>Download with Mister Download Manager</b> to the right-click menu and puts a <b>Download video</b> button over videos.</p>
       <p><b>Firefox</b> (and Zen, LibreWolf): one click from its add-ons store, and Firefox keeps it up to date.</p>
-      <p class="store-act"><!--@amo--></p>
+      <div class="store-act"><!--@amo--></div>
       <p><b>Chrome, Edge, Brave, Opera and Vivaldi</b>: one click from the Chrome Web Store, and the browser keeps it up to date. Edge first asks to allow extensions from other stores.</p>
-      <p class="store-act"><span class="store-btns"><!--@cws--></span></p>
+      <div class="store-act"><!--@cws--></div>
+      <!--@stores-asof-->
       <p>Can't use a store? It comes with the app, in its <code>extension</code> folder, and <a href="{{FILE_CHROMIUM}}">as its own download</a> for Chromium browsers (<code>.zip</code>: unzip, then <b>Load unpacked</b> on the browser's extensions page with Developer mode on). The <a href="/help/guide-catch-browser-downloads.html">step-by-step guide</a> shows each browser.</p>
 
       <h2>Install in three steps</h2>

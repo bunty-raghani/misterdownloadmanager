@@ -57,9 +57,14 @@ pub struct CaptureRules {
     pub video_panel: bool,
     /// The sites it stays off (space-separated, `*.example.com` takes subdomains too).
     pub video_panel_sites: String,
-    /// Its size (#1278): Compact, the round form over every video; else Full, its words where
-    /// they fit. Told with the answer to `panel`.
+    /// Its size (#1278): Compact, the round form over every video; Full (`video_panel_full`),
+    /// its words wherever they fit; neither, Automatic: the round form in a feed and over a small
+    /// player, the words over a big one. Told with the answer to `panel`.
     pub video_panel_compact: bool,
+    pub video_panel_full: bool,
+    /// Its scale (#1923), percent: one of [`VIDEO_PANEL_SCALES`] (80, 100 or 120; anything else
+    /// reads as 100). Told with the answer to `panel`.
+    pub video_panel_scale: u16,
     /// Options → General: also take the listed types the browser would open itself (a PDF in
     /// its viewer, an MP3 in its player), not only what it downloads.
     pub capture_opened: bool,
@@ -72,6 +77,22 @@ pub struct CaptureRules {
     /// own torrent client (#1058), though TORRENT is in File types. None (not decided yet: an
     /// app that hasn't started since its update): taken, as before (`takes_torrents`).
     pub torrent_handler: Option<bool>,
+    /// Torrent settings → "Save .torrent links as a normal download" (#1958). On, the browser
+    /// still hands `.torrent` downloads over even when `torrent_handler` is off, and the app
+    /// downloads only the `.torrent` file.
+    pub torrent_save_file: bool,
+}
+
+/// Options → Download panels → Button size's scale steps (#1923), in percent.
+pub const VIDEO_PANEL_SCALES: [u16; 3] = [80, 100, 120];
+
+/// `scale` when it is one of [`VIDEO_PANEL_SCALES`], else `100`.
+pub fn clean_video_panel_scale(scale: u16) -> u16 {
+    if VIDEO_PANEL_SCALES.contains(&scale) {
+        scale
+    } else {
+        100
+    }
 }
 
 impl Default for CaptureRules {
@@ -85,9 +106,12 @@ impl Default for CaptureRules {
             video_panel: true,
             video_panel_sites: String::new(),
             video_panel_compact: false,
+            video_panel_full: false,
+            video_panel_scale: 100,
             capture_opened: true,
             capture_min_kb: 0,
             torrent_handler: None,
+            torrent_save_file: false,
         }
     }
 }
@@ -184,8 +208,17 @@ impl CaptureRules {
         self
     }
 
-    /// Does the browser hand a .torrent over (Torrent settings' switch on, or not decided yet)?
+    /// Does the browser hand a .torrent over (Torrent settings' switch on or undecided, or saving
+    /// `.torrent` links as a normal download)?
     pub fn takes_torrents(&self) -> bool {
+        self.torrent_handler != Some(false) || self.torrent_save_file
+    }
+
+    /// Does the add-on hold a plain click on a `magnet:` link for MDM (#2025)? Only the switch
+    /// that opens magnet links with MDM says so: "Save .torrent links as a normal download"
+    /// concerns `.torrent` files, and a magnet link isn't one (#1958), so with the switch off it
+    /// stays with the user's own torrent program.
+    pub fn takes_magnets(&self) -> bool {
         self.torrent_handler != Some(false)
     }
 
@@ -454,6 +487,53 @@ pub fn host_of(url: &str) -> String {
     // `example.com.` is the same host as `example.com` (the root's dot): a site listed by one
     // spelling is listed for both.
     host.trim_end_matches('.').to_ascii_lowercase()
+}
+
+/// An address on this computer or its local network: `localhost` and its names, or a loopback,
+/// private, link-local or unspecified IP address.
+pub fn is_local(url: &url::Url) -> bool {
+    let ip = match url.host() {
+        Some(url::Host::Domain(d)) => {
+            let d = d.trim_end_matches('.').to_ascii_lowercase();
+            return d == "localhost" || d.ends_with(".localhost");
+        }
+        Some(url::Host::Ipv4(a)) => std::net::IpAddr::V4(a),
+        Some(url::Host::Ipv6(a)) => a
+            .to_ipv4_mapped()
+            .map_or(std::net::IpAddr::V6(a), std::net::IpAddr::V4),
+        None => return false,
+    };
+    match ip {
+        std::net::IpAddr::V4(a) => {
+            a.is_loopback() || a.is_private() || a.is_link_local() || a.is_unspecified()
+        }
+        std::net::IpAddr::V6(a) => {
+            let s = a.segments()[0];
+            a.is_loopback()
+                || a.is_unspecified()
+                || (s & 0xfe00) == 0xfc00
+                || (s & 0xffc0) == 0xfe80
+        }
+    }
+}
+
+/// Whether `target` (a resource referenced by `page`) obeys the local-network boundary: addresses on
+/// this computer or its local network are allowed only when the page itself is local.
+pub fn local_allowed(target: &url::Url, page: Option<&url::Url>) -> bool {
+    !is_local(target) || page.is_some_and(is_local)
+}
+
+/// Whether string URL `target` (referenced by string URL `page`) is `http`/`https` and obeys the
+/// local-network boundary.
+pub fn web_target_allowed(target: &str, page: &str) -> bool {
+    let Ok(target) = url::Url::parse(target) else {
+        return false;
+    };
+    if !matches!(target.scheme(), "http" | "https") {
+        return false;
+    }
+    let page = url::Url::parse(page).ok();
+    local_allowed(&target, page.as_ref())
 }
 
 /// `host` is `pattern` (case-insensitive) or, for `*.example.com`, one of its subdomains.
@@ -933,13 +1013,22 @@ mod tests {
         // undecided until the app settles it: taken.
         let saved: CaptureRules = serde_json::from_str(r#"{"torrent_handler":false}"#).unwrap();
         assert!(!saved.takes_torrents());
+        let save_file: CaptureRules =
+            serde_json::from_str(r#"{"torrent_handler":false,"torrent_save_file":true}"#).unwrap();
+        assert!(save_file.takes_torrents());
+        assert_eq!(
+            save_file.accepts("https://x.test/a.torrent", "a.torrent", CHROME, None),
+            Ok(())
+        );
+        // #1958: saving .torrent links never takes magnet links from the user's own program.
+        assert!(!save_file.takes_magnets() && !saved.takes_magnets());
         let saved: CaptureRules = serde_json::from_str(r#"{"torrent_handler":true}"#).unwrap();
-        assert!(saved.takes_torrents());
+        assert!(saved.takes_torrents() && saved.takes_magnets());
         let before: CaptureRules =
             serde_json::from_str(r#"{"auto_types":"TORRENT","torrent_associations":false}"#)
                 .unwrap();
         assert_eq!(before.torrent_handler, None);
-        assert!(before.takes_torrents());
+        assert!(before.takes_torrents() && before.takes_magnets());
         assert!(Declined::Torrents.reason().contains("Torrent settings"));
     }
 

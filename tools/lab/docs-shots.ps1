@@ -21,7 +21,7 @@ param(
   # The name the downloads' addresses use for the lab server (it listens on 127.0.0.1): one the
   # hosts file points there gives the shots a neutral address (docs-shots.yml: downloads.example).
   [string]$UrlHost = "127.0.0.1",
-  [int]$Zoom = 1,
+  [double]$Zoom = 1,
   # A .torrent file: its Add torrent window becomes add-torrent.png.
   [string]$Torrent = "",
   # Only these shots (names without .png); all when empty.
@@ -39,7 +39,9 @@ param(
   # tools/shots/make.py): <what> is a /show argument (options:connection), "@main" (the main
   # window), "@menu:<show argument>" (a menu: every window of ours, composed), or
   # "@download:<path>" (Download File Info for the lab server's <path>, as a browser hands it),
-  # or "@complete:<path>" (the Download complete window once that small file is in).
+  # "@complete:<path>" (the Download complete window once that small file is in), or
+  # "@open:<show argument>" (a popup the app opens itself, combo-open:<id>: every window of ours
+  # composed, "@download:<path>+@open:combo-open:category" over Download File Info).
   # With -Torrent, "@torrent" is its Add torrent window. "a+b" runs /show a first, then shoots b
   # ("theme:metro+@main").
   [string[]]$Show = @(),
@@ -178,7 +180,7 @@ try {
   $env:MDM_CRASH_TEST = "1"
   $env:MDM_DATA_DIR = "$work\data"
   # Only when asked: MDM_ZOOM overrides View → Interface size (-Settings '"interface_size":150').
-  if ($Zoom -ne 1) { $env:MDM_ZOOM = "$Zoom" } else { Remove-Item Env:MDM_ZOOM -ErrorAction SilentlyContinue }
+  if ($Zoom -ne 1) { $env:MDM_ZOOM = $Zoom.ToString([Globalization.CultureInfo]::InvariantCulture) } else { Remove-Item Env:MDM_ZOOM -ErrorAction SilentlyContinue }
   $env:MDM_OFFSCREEN = "1"
   if ($At) { $env:MDM_OFFSCREEN_AT = $At }
   $app = Start-Process -PassThru $Exe
@@ -214,6 +216,7 @@ try {
   $windows = [ordered]@{
     "add-url" = "addurl"; "speed-limiter" = "speedlimit"; "scheduler" = "scheduler"
     "options-connection" = "options:connection"; "options-remote" = "options:remote"; "grabber" = "grabber"
+    "options-aria2" = "options:aria2"
     "language-picker" = "language"; "progress" = "progress"
   }
   if ($Torrent -and (Want "add-torrent")) {
@@ -234,7 +237,7 @@ try {
     try { $t = New-Window $app.Id $before } catch { Write-Warning "${name}: no window"; continue }
     # Options with a dialog over it: the dialog is the shot (the second new window).
     $also = @()
-    if ($name -eq "options-panels") {
+    if ($name -in @("options-panels", "options-aria2")) {
       for ($i = 0; $i -lt 50; $i++) {
         $new = @(Titles $app.Id | Where-Object { $before -notcontains $_ })
         if ($new.Count -ge 2) { break }
@@ -257,8 +260,18 @@ try {
     # "theme:metro+@main": /show theme:metro first (no window of its own), then the shot.
     $parts = @($what -split "\+")
     $what = $parts[-1]
+    # "@download:zip/files.zip+zip-preview:3": a window opened first and shot over (its
+    # Download File Info, for Zip preview, #1775), closed with the shot.
+    $first = @()
     foreach ($p in $parts[0..($parts.Count - 2)]) {
       if ($parts.Count -lt 2) { break }
+      if ($p -like "@download:*") {
+        $was = @(Titles $app.Id)
+        & $Exe /d "$base/$($p.Substring(10))"
+        try { $first += New-Window $app.Id $was } catch { Write-Warning "${name}: no window for $p" }
+        Start-Sleep -Milliseconds 2500
+        continue
+      }
       & $Exe /show $p
       Start-Sleep -Milliseconds 1500
     }
@@ -275,6 +288,19 @@ try {
       Shot $app.Id "" $name -All
       # The menu's windows are ours: closed like any other.
       Close-Ours $app.Id "misterdownloadmanager menu*"
+      Start-Sleep -Milliseconds 800
+      continue
+    }
+    if ($what -like "@open:*") {
+      # A drop-down's list or another popup opened by the app's own command line over the
+      # window(s) opened first ("@download:...+@open:combo-open:category"): every window of
+      # ours composed, then the popup and those windows closed.
+      & $Exe /show $what.Substring(6)
+      for ($i = 0; $i -lt 50 -and -not (@(Titles $app.Id) -like "misterdownloadmanager menu*"); $i++) { Start-Sleep -Milliseconds 200 }
+      Start-Sleep -Milliseconds 1200
+      Shot $app.Id "" $name -All
+      Close-Ours $app.Id "misterdownloadmanager menu*"
+      foreach ($w in $first) { Close-Ours $app.Id ([WildcardPattern]::Escape($w)) }
       Start-Sleep -Milliseconds 800
       continue
     }
@@ -304,9 +330,10 @@ try {
       & $Exe /show $what
     }
     try { $t = New-Window $app.Id $before } catch { Write-Warning "${name}: no window"; continue }
-    # Options → Download panels opens a dialog over Options: that dialog is the shot.
-    $also = @()
-    if ($what -eq "options:panels") {
+    # Options → Download panels and Remote → aria2 RPC open a dialog over Options: that dialog
+    # is the shot.
+    $also = @($first)
+    if ($what -in @("options:panels", "options:aria2")) {
       for ($i = 0; $i -lt 50; $i++) {
         $new = @(Titles $app.Id | Where-Object { $before -notcontains $_ })
         if ($new.Count -ge 2) { break }

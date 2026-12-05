@@ -45,7 +45,7 @@ ROOT = Path(__file__).resolve().parents[2]
 I18N = ROOT / "i18n"
 LOG = ROOT / "target" / "i18n"
 URL = "https://openrouter.ai/api/v1/chat/completions"
-MODEL = "google/gemini-2.5-flash"
+MODEL = "google/gemini-3.8-flash"
 # Reads every draft as a native reviewer would and fixes what one would change (--review).
 REVIEW_MODEL = "openai/gpt-6-luna"
 # Another family's model accepts a reviewer's change only when it clearly fixes a real error and
@@ -64,8 +64,9 @@ are not sure, answer "current": a correct translation is never replaced by anoth
 Output one JSON object mapping each row's "id" to "current" or "proposed". Nothing else.
 """
 BATCH = 40
-# Thinking off (Flash: cheaper, as good here); `--reasoning low` for models that must think.
-REASONING = {"enabled": False}
+# Thinking as little as the model allows: Gemini 3.8 Flash refuses requests with it off (HTTP 400
+# "Reasoning is mandatory"), and translating needs little of it.
+REASONING = {"effort": "low"}
 
 # Names that stay as they are in every language.
 KEEP = ["Mister Download Manager", "MDM", "IDM", "Internet Download Manager", "Windows",
@@ -82,7 +83,7 @@ SCRIPT = {
     "he": "HEBREW", "hi": "DEVANAGARI", "hy": "ARMENIAN", "ja": ("HIRAGANA", "KATAKANA", "CJK"),
     "ka": "GEORGIAN", "kk": "CYRILLIC", "km": "KHMER", "kn": "KANNADA", "ko": "HANGUL",
     "kok": "DEVANAGARI", "lo": "LAO", "mk": "CYRILLIC", "ml": "MALAYALAM", "mr": "DEVANAGARI",
-    "ne": "DEVANAGARI", "or": "ORIYA", "pa": "GURMUKHI", "ru": "CYRILLIC", "sr": "CYRILLIC",
+    "ne": "DEVANAGARI", "or": "ORIYA", "pa": "GURMUKHI", "ru": "CYRILLIC", "si": "SINHALA", "sr": "CYRILLIC",
     "ta": "TAMIL", "te": "TELUGU", "th": "THAI", "tt": "CYRILLIC", "ug": "ARABIC",
     "uk": "CYRILLIC", "ur": "ARABIC", "zh-hans": "CJK", "zh-hant": "CJK",
 }
@@ -93,7 +94,7 @@ TASHKEEL = re.compile("[\u0610-\u061a\u064b-\u065f\u0670\u06d6-\u06ed\u08d3-\u08
 BIDI = re.compile("[\u200b\u200e\u200f\u202a-\u202e\u2066-\u2069\u061c\ufeff\u00ad]")
 JOINERS = "\u200c\u200d"
 PLACEHOLDER = re.compile(r"\{[^{}]*\}")
-ACCESS = re.compile(r"&(?!&)(.)")
+ACCESS = re.compile(r"&(?!&)(\S)")
 
 RULES = """You translate the user interface of Mister Download Manager, a Windows desktop download
 manager, from English into {english} ({native}, language code {code}). Write exactly what a
@@ -666,8 +667,8 @@ def main():
     ap.add_argument("--rereview", action="store_true",
                     help="have --review's model review every machine row the catalogs already have "
                          "(a person's rows are never sent); with --langs or --all")
-    ap.add_argument("--reasoning", choices=["off", "low", "medium"], default="off",
-                    help="the model's thinking (Gemini 2.5 Pro can't turn it off)")
+    ap.add_argument("--reasoning", choices=["off", "low", "medium"], default="low",
+                    help="the model's thinking (Gemini 3.8 Flash can't turn it off: low by default)")
     args = ap.parse_args()
     global REASONING
     REASONING = {"enabled": False} if args.reasoning == "off" else {"effort": args.reasoning}
