@@ -182,6 +182,8 @@ try {
   # Only when asked: MDM_ZOOM overrides View → Interface size (-Settings '"interface_size":150').
   if ($Zoom -ne 1) { $env:MDM_ZOOM = $Zoom.ToString([Globalization.CultureInfo]::InvariantCulture) } else { Remove-Item Env:MDM_ZOOM -ErrorAction SilentlyContinue }
   $env:MDM_OFFSCREEN = "1"
+  # Off-screen windows never have the focus: every title bar is drawn as the active window's.
+  $env:MDM_TEST_ACTIVE = "1"
   if ($At) { $env:MDM_OFFSCREEN_AT = $At }
   $app = Start-Process -PassThru $Exe
   Start-Sleep 3
@@ -196,7 +198,9 @@ try {
     @("ubuntu-26.04-desktop-amd64.iso", "6G", "?rate=256K")
   )
   foreach ($f in $files) {
-    & $Exe /d "$base/gen/$($f[1])/$($f[0])$($f[2])" /p "$work\Downloads" /n
+    # A demo .zip comes from /zipgen (a valid stored ZIP of that size), not /gen (random bytes): MDM tests every finished archive and would show the random one Damaged.
+    $route = if ($f[0] -like "*.zip") { "zipgen" } else { "gen" }
+    & $Exe /d "$base/$route/$($f[1])/$($f[0])$($f[2])" /p "$work\Downloads" /n
     Start-Sleep -Milliseconds 400
   }
   # Let the small ones finish; close the dialogs they open (Download complete, progress), never
@@ -382,7 +386,7 @@ try {
   # A copy started again by itself, and its crash monitor: ours as well.
   Ours | ForEach-Object { Stop-Process -Id $_.ProcessId -ErrorAction SilentlyContinue }
   if ($srv) { Stop-Process -Id $srv.Id -ErrorAction SilentlyContinue }
-  Remove-Item Env:MDM_DATA_DIR, Env:MDM_ZOOM, Env:MDM_OFFSCREEN, Env:MDM_OFFSCREEN_AT, Env:MDM_CRASH_TEST -ErrorAction SilentlyContinue
+  Remove-Item Env:MDM_DATA_DIR, Env:MDM_ZOOM, Env:MDM_OFFSCREEN, Env:MDM_TEST_ACTIVE, Env:MDM_OFFSCREEN_AT, Env:MDM_CRASH_TEST -ErrorAction SilentlyContinue
   # The downloads (a 6 GB file partly fetched) don't stay behind.
   Start-Sleep 1
   Remove-Item $work -Recurse -Force -ErrorAction SilentlyContinue

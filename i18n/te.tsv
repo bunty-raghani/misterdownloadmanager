@@ -90,6 +90,11 @@
 #, machine
 @plural	This import changes {n} setting. Check it, then choose Apply.|This import changes {n} settings. Check them, then choose Apply.	ఈ దిగుమతి {n} సెట్టింగ్‌ను మారుస్తుంది. దాన్ని తనిఖీ చేసి, ఆపై వర్తింపజేయి ఎంచుకోండి.|ఈ దిగుమతి {n} సెట్టింగ్‌లను మారుస్తుంది. వాటిని తనిఖీ చేసి, ఆపై వర్తింపజేయి ఎంచుకోండి.
 #. count in a dialog box
+#. the Turn off computer / Exit when done window: it waits until no download is still running or finishing (writing its file, being extracted…); {n} = how many are left
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	Waiting for {n} download to finish.|Waiting for {n} downloads to finish.	{n} డౌన్‌లోడ్ పూర్తయ్యే వరకు వేచి చూస్తోంది.|{n} డౌన్‌లోడ్‌లు పూర్తయ్యే వరకు వేచి చూస్తోంది.
+#. count in a dialog box
 #. under the first failed downloads in the summary of a group of downloads: {n} more failed (Show in list shows them all)
 #. {n} = a number (keep the braces as they are)
 #, machine
@@ -99,6 +104,11 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	and {n} other file|and {n} other files	మరియు {n} ఇతర ఫైల్|మరియు {n} ఇతర ఫైల్‌లు
+#. count in phonefiletree.rs
+#. the phone's torrent files: under a folder's name; {chosen} of its {n} files are chosen and {size} is the folder's size (as in: 312 of 2000 files · 4.1 GB)
+#. {n} = a number; {size} = a file size such as "4.2 MB" (keep the braces as they are)
+#, machine
+@plural	{chosen} of {n} file · {size}|{chosen} of {n} files · {size}	{n} ఫైల్‌లో {chosen} · {size}|{n} ఫైళ్ళలో {chosen} · {size}
 #. count in a download's progress window
 #. a connection closed because the server allows only that many
 #. {host} = a server name such as "example.com"; {n} = a number (keep the braces as they are)
@@ -181,6 +191,16 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{n} file had the name of a file there already and was numbered|{n} files had the name of a file there already and were numbered	{n} ఫైల్‌కు ఇప్పటికే ఉన్న ఫైల్ పేరు ఉండటంతో దానికి నంబర్ జోడించబడింది|{n} ఫైల్‌లకు ఇప్పటికే ఉన్న ఫైల్ పేర్లు ఉండటంతో వాటికి నంబర్‌లు జోడించబడ్డాయి
+#. count in phonefiletree.rs
+#. the phone's torrent files: how many files the search and the kind filter show
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	{n} file matches|{n} files match	{n} ఫైల్ సరిపోలింది|{n} ఫైళ్ళు సరిపోలాయి
+#. count in phonefiletree.rs
+#. the phone's torrent files: the bar at the bottom; {n} files and {size} of {total} bytes are chosen to download (as in: 312 files · 4.2 GB of 38 GB chosen)
+#. {n} = a number; {size} = a file size such as "4.2 MB" (keep the braces as they are)
+#, machine
+@plural	{n} file · {size} of {total} chosen|{n} files · {size} of {total} chosen	{n} ఫైల్ · {total}లో {size} ఎంచుకున్నారు|{n} ఫైళ్లు · {total}లో {size} ఎంచుకున్నారు
 #. count in preview.rs
 #. {n} = a number (keep the braces as they are)
 #, machine
@@ -499,6 +519,14 @@
 #, machine
 	A queue downloads its files a few at a time, now or on a schedule. Add a download to one with Download later.	ఒక క్యూ దాని ఫైల్‌లను ఒకేసారి కొన్నింటిని, ఇప్పుడు లేదా షెడ్యూల్ ప్రకారం డౌన్‌లోడ్ చేస్తుంది. తర్వాత డౌన్‌లోడ్ చేయి తో ఒక డౌన్‌లోడ్‌ను దానికి జోడించండి.
 #. text in crashui.rs
+#. crash report window, when the user chose to send crash reports automatically: what happens to this report
+#, machine
+	A report was saved. It goes to the developers by itself when you close this window, with your note if you write one. Nothing personal is sent.	నివేదిక సేవ్ చేయబడింది. మీరు ఈ విండోను మూసివేసినప్పుడు, మీరు ఏదైనా గమనిక రాస్తే దానితో పాటు ఇది స్వయంచాలకంగా డెవలపర్‌లకు పంపబడుతుంది. వ్యక్తిగత సమాచారం ఏదీ పంపబడదు.
+#. text in crashui.rs
+#. crash report window, when Send automatically and Send manually are offered: what the report is
+#, machine
+	A report was saved. Sending it to the developers helps them fix this; you can read everything it holds below first.	నివేదిక సేవ్ చేయబడింది. దీనిని డెవలపర్‌లకు పంపడం వల్ల వారు సమస్యను పరిష్కరించడానికి సహాయపడుతుంది; మీరు మొదట ఇందులో ఉన్న ప్రతిదాన్ని క్రింద చదవవచ్చు.
+#. text in crashui.rs
 #. crash report window: what the report is and what Send does
 #, machine
 	A report was saved. Sending it to the developers on GitHub helps them fix this; you can read everything it holds below first. Nothing is sent by itself: Send opens the report form in your browser, filled in, for you to check and submit.	ఒక నివేదిక సేవ్ చేయబడింది. దీన్ని GitHubలోని డెవలపర్‌లకు పంపడం వలన వారు దీన్ని పరిష్కరించడంలో సహాయపడుతుంది; మీరు ముందుగా అది కలిగి ఉన్న ప్రతిదాన్ని క్రింద చదవవచ్చు. ఏదీ స్వయంగా పంపబడదు: పంపు బటన్ మీ బ్రౌజర్‌లో నివేదిక ఫారమ్‌ను తెరుస్తుంది, పూరించబడి ఉంటుంది, మీరు తనిఖీ చేసి సమర్పించడానికి.
@@ -519,6 +547,10 @@
 #. an error: a server on this computer redirected the download to the internet, which would not go through the chosen network adapter; {adapter} its name
 #, machine
 	a server on this computer sent the download elsewhere, which would not go through {adapter}	ఈ కంప్యూటర్‌లోని సర్వర్ డౌన్‌లోడ్‌ను వేరే చోటికి పంపింది, అది {adapter} ద్వారా వెళ్ళదు
+#. text in the Options window; text in phonesettings.rs
+#. Import settings: why the settings that run a program (the 7-Zip program, yt-dlp's own config) are not ticked when the review opens
+#, machine
+	A setting that runs a program is not ticked: tick it only if you trust where the file comes from.	ప్రోగ్రామ్‌ను అమలు చేసే సెట్టింగ్ ఎంచుకోబడలేదు: ఫైల్ ఎక్కడి నుండి వస్తుందో మీరు విశ్వసిస్తే మాత్రమే దాన్ని ఎంచుకోండి.
 #. message or event log entry in the main window
 #. tooltip on the disabled Rename box for a single-file torrent
 #, machine
@@ -859,6 +891,29 @@
 #. Options → Add an account: a note under the user name and password fields (Mega-Debrid bans the address for some minutes after a few wrong passwords)
 #, machine
 	After a few wrong passwords the service blocks this connection for some minutes.	కొన్ని తప్పు పాస్‌వర్డ్‌ల తర్వాత సేవ ఈ కనెక్షన్‌ను కొన్ని నిమిషాల పాటు బ్లాక్ చేస్తుంది.
+#. text in a dialog box
+#. the Exit when done window, under "Waiting for 2 downloads to finish.": after they finish, MDM closes
+#, machine
+	After that, Mister Download Manager will exit.	ఆ తర్వాత, Mister Download Manager నిష్క్రమిస్తుంది.
+#. text in a dialog box
+#. the Turn off computer window, under "Waiting for 2 downloads to finish.": after they finish, a countdown of {n} seconds, then sleep
+#. {n} = a number (keep the braces as they are)
+#, machine
+	After that, the computer will go to sleep in {n} seconds.	ఆ తర్వాత, కంప్యూటర్ {n} సెకన్లలో స్లీప్ మోడ్‌లోకి వెళుతుంది.
+#. text in a dialog box
+#. the Turn off computer window, under "Waiting for 2 downloads to finish.": after they finish, a countdown of {n} seconds, then hibernate
+#. {n} = a number (keep the braces as they are)
+#, machine
+	After that, the computer will hibernate in {n} seconds.	ఆ తర్వాత, కంప్యూటర్ {n} సెకన్లలో హైబర్నేట్ అవుతుంది.
+#. text in a dialog box
+#. the Turn off computer window, under "Waiting for 2 downloads to finish.": after they finish, a countdown of {n} seconds, then shut down
+#. {n} = a number (keep the braces as they are)
+#, machine
+	After that, the computer will shut down in {n} seconds.	ఆ తర్వాత, కంప్యూటర్ {n} సెకన్లలో షట్‌డౌన్ అవుతుంది.
+#. text in a dialog box
+#. the Hang up modem when done window, under "Waiting for 2 downloads to finish.": after they finish, the dial-up connection is ended
+#, machine
+	After that, the dial-up connection will be ended.	ఆ తర్వాత, డయల్-అప్ కనెక్షన్ ముగించబడుతుంది.
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -889,6 +944,10 @@
 #. the phone's Download a gallery: no limit on how many files
 #, machine
 	All of them	అన్నింటినీ
+#. text in phonesettings.rs
+#. the phone's Import settings: a group's row (under its heading) that ticks all its changes
+#, machine
+	All of this group	ఈ సమూహంలోని అన్నీ
 #. text in grabberphone.rs
 #. the phone's Link grabber: a package's row that ticks all its links
 #, machine
@@ -1076,6 +1135,11 @@
 #. Import settings: no smallest size: files of any size are taken over
 #, machine
 	Any size	ఏ పరిమాణమైనా
+#. text in the Options window; text in phonesettings.rs
+#. button: Import settings: makes the changes ticked; {n} is how many are ticked, {total} how many the import has
+#. {n} = a number (keep the braces as they are)
+#, machine
+	Apply {n} of {total}	{total}లో {n}ను వర్తింపజేయండి
 #. button in the Options window; text in phonesettings.rs
 #, machine
 	Apply	వర్తింపజేయి
@@ -1168,6 +1232,10 @@
 #. the trailing ... means it is still going on: keep it
 #, machine
 	Asking...	అడుగుతోంది...
+#. text in phonefiletree.rs
+#. the phone's torrent files: a filter chip that shows only sound files (songs)
+#, machine
+	Audio	ఆడియో
 #. text in the Download video window
 #. the phone's Download video page: the choices that are the sound alone
 #, machine
@@ -1311,6 +1379,10 @@
 #. a country's name (where a download's server is)
 #, machine
 	Bosnia and Herzegovina	బోస్నియా మరియు హెర్జెగోవినా
+#. text in helpers.rs
+#. the first start's helpers window in MDM's Windows 7 version: yt-dlp's own builds no longer run on Windows 7, so MDM gets a yt-dlp built for Windows 7 (with QuickJS, the JavaScript runtime YouTube needs) and ffmpeg, and checks each file against the list of checked builds MDM publishes and signs (yt-dlp, ffmpeg and QuickJS are program names)
+#, machine
+	Both are open source. MDM gets ffmpeg and a yt-dlp built for Windows 7 (with QuickJS for YouTube) with its own downloader and checks each file against MDM's signed list before it runs. About 30 MB, once.	రెండూ ఓపెన్ సోర్స్. MDM తన స్వంత డౌన్‌లోడర్‌తో ffmpeg మరియు Windows 7 కోసం రూపొందించబడిన yt-dlp (YouTube కోసం QuickJSతో) పొందుతుంది మరియు ప్రతి ఫైల్ అమలు కావడానికి ముందు MDM సంతకం చేసిన జాబితాతో తనిఖీ చేస్తుంది. సుమారు 30 MB, ఒకసారి.
 #. text in helpers.rs
 #, machine
 	Both are open source. MDM gets them from their official releases with its own downloader and checks each file's signature before it runs. About 100 MB, once.	రెండూ ఓపెన్ సోర్స్. MDM వాటిని దాని స్వంత డౌన్‌లోడర్‌తో వాటి అధికారిక విడుదలల నుండి పొందుతుంది మరియు అది రన్ చేయడానికి ముందు ప్రతి ఫైల్ యొక్క సంతకాన్ని తనిఖీ చేస్తుంది. సుమారు 100 MB, ఒకసారి.
@@ -1579,6 +1651,10 @@
 #, machine
 	Checked, a click on MDM's icon shows what is downloading, with Pause and Cancel, and a double click opens the window; unchecked, a click shows or hides the window	ఎంచుకున్నప్పుడు, MDM చిహ్నంపై క్లిక్ చేస్తే పాజ్, రద్దు ఎంపికలతో డౌన్‌లోడ్ అవుతున్నవి కనిపిస్తాయి; రెండుసార్లు క్లిక్ చేస్తే విండో తెరుచుకుంటుంది. ఎంచుకోనప్పుడు, క్లిక్ చేస్తే విండో కనిపిస్తుంది లేదా దాచబడుతుంది
 #. text in the Options window
+#. tooltip of "Send crash reports automatically": what is sent and what isn't, and what happens when unticked
+#, machine
+	Checked, a crash, freeze or internal error is reported to MDM's developers by itself: where in MDM's code it happened, and which MDM and system it ran on. Nothing personal. Unchecked, the crash report window offers to send each report from your browser	ఎంచుకుంటే, క్రాష్, ఫ్రీజ్ లేదా అంతర్గత ఎర్రర్ స్వయంచాలకంగా MDM డెవలపర్‌లకు నివేదించబడుతుంది: MDM కోడ్‌లో ఇది ఎక్కడ జరిగింది మరియు ఇది ఏ MDM మరియు సిస్టమ్‌లో అమలవుతోందనే సమాచారం. వ్యక్తిగత సమాచారం ఏదీ ఉండదు. ఎంపికను తీసివేస్తే, క్రాష్ నివేదిక విండో మీ బ్రౌజర్ నుండి ప్రతి నివేదికను పంపడానికి సూచిస్తుంది
+#. text in the Options window
 #. tooltip of the close-setting: checked keeps MDM running when the window closes, in the notification area when available or else the taskbar; downloads continue; unchecked closing quits
 #, machine
 	Checked, closing the window keeps MDM running: it hides in the notification area when available, or minimizes to the taskbar otherwise, and downloads continue; unchecked, closing quits MDM	ఎంపిక చేసినప్పుడు, విండోను మూసివేసినా MDM రన్ అవుతూనే ఉంటుంది: అందుబాటులో ఉంటే నోటిఫికేషన్ ప్రాంతంలో దాగి ఉంటుంది, లేకపోతే టాస్క్‌బార్‌కు కనిష్టీకరించబడుతుంది; డౌన్‌లోడ్‌లు కొనసాగుతాయి. ఎంపిక చేయనప్పుడు, విండోను మూసివేస్తే MDM నిష్క్రమిస్తుంది
@@ -1665,6 +1741,10 @@
 #. the Columns dialog: what it is for, above its list of the download list's columns
 #, machine
 	Choose columns to show	చూపించడానికి నిలువు వరుసలను ఎంచుకోండి
+#. text in torrentphone.rs
+#. the phone's Add torrent: the row that opens the torrent's files, to choose which to download
+#, machine
+	Choose files	ఫైళ్ళను ఎంచుకోండి
 #. text in langpick.rs
 #, machine
 	Choose the language Mister Download Manager shows its windows in:	Mister Download Manager దాని విండోలను చూపించే భాషను ఎంచుకోండి:
@@ -2074,6 +2154,10 @@
 #. window title: an archive (zip, 7z, rar) that was downloaded is damaged
 #, machine
 	Damaged archive	దెబ్బతిన్న ఆర్కైవ్
+#. text in android/notices.rs
+#. a notification's title: a finished archive whose test found damaged files
+#, machine
+	Damaged download	పాడైన డౌన్‌లోడ్
 #. text in the download list (sizes, speeds, status)
 #. a download's status, whole (the Status cell's tip): its archive's test found it damaged; "Redownload" is the right-click command
 #, machine
@@ -2537,6 +2621,15 @@
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
 #, machine
 	Downloading Mesa's software renderer: {done} of {size}	మేసా సాఫ్ట్‌వేర్ రెండరర్‌ను డౌన్‌లోడ్ చేస్తోంది: {size}లో {done}
+#. text in winupdate.rs
+#. Windows 7: MDM is starting to download Microsoft's update; {kb} = its number
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Downloading Microsoft's {kb}...	Microsoft {kb} డౌన్‌లోడ్ అవుతోంది...
+#. text in winupdate.rs
+#. Windows 7: MDM is downloading Microsoft's update; {kb} = its number, {percent} = how far, a number
+#, machine
+	Downloading Microsoft's {kb}... {percent}%	Microsoft {kb} డౌన్‌లోడ్ అవుతోంది... {percent}%
 #. text in archtest.rs
 #. in a download's log: after its archive test found damaged files, only their bytes are downloaded again from the same server; {size} like "1.20 MB"
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
@@ -3119,6 +3212,10 @@
 #. Options → Archives → Link grabber, one line with two boxes: an FTP folder or a web server's folder listing ("Index of") given to Link grabber is read with its subfolders: {depth} is a number box (how many levels of subfolders, 3 at first; 0 is the folder's own files only), {types} a text box (file types such as ISO ZIP; empty for every type)
 #, machine
 	Folders: {depth} levels deep, types: {types}	ఫోల్డర్‌లు: {depth} స్థాయిల లోతు, రకాలు: {types}
+#. text in crashui.rs
+#. crash report window: link that opens the GitHub issue the automatic report was filed as
+#, machine
+	Follow it on GitHub	GitHubలో దీన్ని అనుసరించండి
 #. text in phonesettings.rs
 #. the phone's Settings → Look: the theme that is light or dark as the phone is
 #, machine
@@ -3192,6 +3289,10 @@
 #. a promise in the helpers window: the helpers are free, official and checked
 #, machine
 	Free, official and checked	ఉచిత, అధికారిక మరియు తనిఖీ చేయబడినవి
+#. text in helpers.rs
+#. a promise in the helpers window of MDM's Windows 7 version: the helpers are free, open source and checked
+#, machine
+	Free, open source and checked	ఉచితం, ఓపెన్ సోర్స్, తనిఖీ చేయబడినవి
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -3651,6 +3752,10 @@
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	In the categories: the selected category's menu	వర్గాలలో: ఎంచుకున్న వర్గం యొక్క మెను
+#. text in settingsio.rs
+#. Import settings: an entry of a list setting (a tracker's address) that the list has, shown by its name alone
+#, machine
+	In the list	జాబితాలో
 #. text in the Options window
 #. Options → Accounts: the account's sign-in is in the system's keyring (Linux), which is locked now; MDM never unlocks it
 #, machine
@@ -3700,6 +3805,10 @@
 #. in the "7-Zip needed" window, under why
 #, machine
 	Install 7-Zip (free), then right-click the download and choose Extract.	7-జిప్‌ను (ఉచితం) ఇన్‌స్టాల్ చేయండి, ఆపై డౌన్‌లోడ్‌పై కుడి-క్లిక్ చేసి, సంగ్రహించు ఎంచుకోండి.
+#. text in winupdate.rs
+#. the title of the confirmation before MDM installs Microsoft's update on Windows 7
+#, machine
+	Install a Windows update	Windows నవీకరణను ఇన్‌స్టాల్ చేయండి
 #. text in helpers.rs; text in the Download video window
 #. button: download and install the ffmpeg program
 #, machine
@@ -3716,6 +3825,10 @@
 #. button in Download video: download and install Node.js, the JavaScript runtime YouTube needs (Node.js is a program's name)
 #, machine
 	Install Node.js	Node.js ఇన్‌స్టాల్ చేయండి
+#. text in winupdate.rs
+#. button where MDM's Windows 7 version offers yt-dlp and Windows lacks the update it needs: download Microsoft's update and install it (asks first)
+#, machine
+	Install the Windows update	Windows నవీకరణను ఇన్‌స్టాల్ చేయండి
 #. text in unix.rs
 #. Linux, after a missing library's name, on a distribution MDM doesn't know
 #, machine
@@ -3756,6 +3869,10 @@
 #. text in a dialog box
 #, machine
 	Invalid address	చెల్లని చిరునామా
+#. text in phonefiletree.rs
+#. the phone's torrent files: a button that chooses the files not chosen and leaves out the chosen ones
+#, machine
+	Invert	విలోమం చేయి
 #. text in the Options window
 #. Options → DNS over HTTPS: label before the server's IP addresses, which may be left empty
 #, machine
@@ -4066,6 +4183,10 @@
 #, machine
 	Last file:	చివరి ఫైల్:
 #. text in the Options window
+#. Options → General, after "Send crash reports automatically": a link to the GitHub issue the last automatic crash report was filed as; {number} is the issue's number
+#, machine
+	Last report: #{number}	చివరి నివేదిక: #{number}
+#. text in the Options window
 #. column title: when the device last reached MDM
 #, machine
 	Last seen	చివరిసారి చూసినది
@@ -4085,6 +4206,10 @@
 #. text in the Options window
 #, machine
 	Launch Mister Download Manager on startup	Windows ప్రారంభమైనప్పుడు Mister Download Managerను అమలు చేయి
+#. text in phonefiletree.rs
+#. the phone's torrent files: a button that leaves out every file the search and the kind filter show
+#, machine
+	Leave these out	వీటిని మినహాయించు
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -4554,6 +4679,27 @@
 #. error installing Mesa's software renderer: the list of builds MDM accepts doesn't carry MDM's own signature
 #, machine
 	MDM's list of checked software renderers isn't signed by MDM's key, so nothing was installed	MDM తనిఖీ చేసిన సాఫ్ట్‌వేర్ రెండరర్‌ల జాబితాపై MDM కీతో సంతకం చేయలేదు, కాబట్టి ఏదీ ఇన్‌స్టాల్ చేయబడలేదు
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts couldn't be read; {detail} = the technical detail, in English
+#, machine
+	MDM's list of checked yt-dlp builds can't be read ({detail})	MDM తనిఖీ చేసిన yt-dlp బిల్డ్‌ల జాబితాను చదవలేకపోయింది ({detail})
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: MDM installs only the Windows 7 builds named in a list it publishes, signed with its key, and that list couldn't be downloaded; {error} = why
+#. {error} = an error message (keep the braces as they are)
+#, machine
+	MDM's list of checked yt-dlp builds could not be downloaded: {error}	MDM తనిఖీ చేసిన yt-dlp బిల్డ్‌ల జాబితాను డౌన్‌లోడ్ చేయడం సాధ్యపడలేదు: {error}
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts has none for this computer's processor
+#, machine
+	MDM's list of checked yt-dlp builds has none for this computer	MDM తనిఖీ చేసిన yt-dlp బిల్డ్‌ల జాబితాలో ఈ కంప్యూటర్ ప్రాసెసర్ కోసం బిల్డ్‌లు ఏవీ లేవు
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts is older than one this copy of MDM already used (it never goes back to an older list)
+#, machine
+	MDM's list of checked yt-dlp builds is older than one already used, so yt-dlp wasn't installed	MDM తనిఖీ చేసిన yt-dlp బిల్డ్‌ల జాబితా ఇప్పటికే ఉపయోగించిన దానికంటే పాతది, కనుక yt-dlp ఇన్‌స్టాల్ చేయబడలేదు
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts doesn't carry MDM's own signature
+#, machine
+	MDM's list of checked yt-dlp builds isn't signed by MDM's key, so yt-dlp wasn't installed	MDM తనిఖీ చేసిన yt-dlp బిల్డ్‌ల జాబితా MDM కీ ద్వారా సంతకం చేయబడలేదు, కనుక yt-dlp ఇన్‌స్టాల్ చేయబడలేదు
 #. text in phoneoptions.rs
 #. the phone's Settings → Connection: no User-Agent of the user's own is set (MDM's own is sent)
 #, machine
@@ -4905,6 +5051,10 @@
 #. Link grabber, a link's status: a Google Drive folder that isn't shared with everyone needs the browser's Google sign-in. The sentence is the cell's hover tip
 #, machine
 	Needs a sign-in	సైన్-ఇన్ అవసరం
+#. text in winupdate.rs
+#. Helpers, yt-dlp's row on Windows 7 (one line): yt-dlp can't start without a Windows update this computer lacks; {kb} = its number (KB3063858)
+#, machine
+	Needs Microsoft's update {kb} first	ముందుగా Microsoft నవీకరణ {kb} అవసరం
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -5074,6 +5224,10 @@
 #. tooltip on the Scheduler's weekdays when none is ticked
 #, machine
 	No day is ticked: the queue will not start	ఏ రోజునూ టిక్ చేయలేదు: క్యూ ప్రారంభం కాదు
+#. text in a dialog box
+#. the Turn off computer window, once every download running has finished (or failed, or was stopped): the countdown follows
+#, machine
+	No download is running any more.	ప్రస్తుతం ఏ డౌన్‌లోడ్ కూడా అమలులో లేదు.
 #. message or event log entry in the main window
 #, machine
 	No download links were found in the clipboard. Copy a text with http, https, ftp or magnet links in it, and try again.	క్లిప్‌బోర్డ్‌లో డౌన్‌లోడ్ లింక్‌లు కనుగొనబడలేదు. http, https, ftp లేదా మాగ్నెట్ లింక్‌లతో కూడిన వచనాన్ని కాపీ చేసి, మళ్లీ ప్రయత్నించండి.
@@ -5125,6 +5279,10 @@
 #. Scheduler → Files in the queue: the title in the empty list
 #, machine
 	No files in this queue	ఈ క్యూలో ఫైల్‌లు లేవు
+#. text in phonefiletree.rs
+#. the phone's torrent files: the search and the kind filter show no file
+#, machine
+	No files match	ఏ ఫైళ్ళూ సరిపోలలేదు
 #. text in a dialog box
 #, machine
 	No folders yet	ఇంకా ఫోల్డర్‌లు లేవు
@@ -5325,6 +5483,10 @@
 #. value in a column's filter list in the download list
 #, machine
 	Not in a queue	క్యూలో లేదు
+#. text in settingsio.rs
+#. Import settings: an entry of a list setting (a site rule, a tracker, a category) that the list doesn't have (before the import, or after it)
+#, machine
+	Not in the list	జాబితాలో లేదు
 #. text in helpersphone.rs
 #. the phone's Helpers: a helper isn't on the phone
 #, machine
@@ -5558,6 +5720,10 @@
 #. text in the Options window
 #, machine
 	One address per line; * stands for any text: example.com/private/*	ప్రతి లైన్‌కు ఒక చిరునామా; * ఏదైనా టెక్స్ట్ కోసం: example.com/private/*
+#. text in phonefiletree.rs
+#. the phone's torrent files: said when an action would leave no file chosen; a torrent already added downloads one file at least; {file} is the file kept
+#, machine
+	One file stays chosen: {file}	ఒక ఫైల్ ఎంచుకోబడి ఉంటుంది: {file}
 #. text in settingsnames.rs
 #, machine
 	One folder for every download	ప్రతి డౌన్‌లోడ్‌కు ఒక ఫోల్డర్
@@ -5952,6 +6118,10 @@
 #. text in settingsnames.rs
 #, machine
 	Phone: delete the finished files too	ఫోన్: పూర్తయిన ఫైల్‌లను కూడా తొలగించు
+#. text in phonefiletree.rs
+#. the phone's torrent files: a filter chip that shows only picture files (photos, covers)
+#, machine
+	Pictures	చిత్రాలు
 #. text in a download's progress window
 #. tab title: the parts the torrent is made of
 #, machine
@@ -6200,6 +6370,10 @@
 #. choice in Download video's Part: cut where the video has a keyframe, the streams copied as they are (fast; it may start a little before From)
 #, machine
 	Quick cut, at keyframes	కీఫ్రేమ్‌ల వద్ద త్వరిత కట్
+#. text in helpers.rs
+#. Helpers, Windows 7: no JavaScript runtime yet; MDM's yt-dlp for Windows 7 brings QuickJS (a program's name) with it
+#, machine
+	QuickJS comes with MDM's yt-dlp for Windows 7	QuickJS అనేది Windows 7 కొరకు MDM యొక్క yt-dlp తో పాటు వస్తుంది
 #. text in the Options window
 #. Options → Sites Logins → Cookies for video sites: a note under the choices
 #, machine
@@ -6383,6 +6557,10 @@
 #. the phone's Help page: under Report a problem
 #, machine
 	Report a problem	సమస్యను నివేదించండి
+#. text in crashui.rs
+#. crash report window: the automatic report was filed on GitHub as this issue; {number} is the issue's number
+#, machine
+	Reported: #{number}.	నివేదించబడింది: #{number}.
 #. text in a download's Properties window
 #. a download's Connection settings on a phone: the title of the form of one request header
 #, machine
@@ -6633,6 +6811,10 @@
 #. the phone's browser's settings: the search engine
 #, machine
 	Search engine	శోధన ఇంజిన్
+#. text in phonefiletree.rs
+#. the phone's torrent files: the hint in the search box over the list of files
+#, machine
+	Search files	ఫైళ్ళను శోధించండి
 #. text in phonebrowser.rs
 #. the phone's browser: the address bar's hint
 #, machine
@@ -6651,6 +6833,14 @@
 #. window title when a server's HTTPS certificate is refused
 #, machine
 	Security Alert	భద్రతా హెచ్చరిక
+#. text in crashui.rs
+#. crash report window link: back from what an automatic report sends to the whole report
+#, machine
+	See the report	నివేదికను చూడండి
+#. text in crashui.rs
+#. crash report window link: shows exactly the data an automatic crash report sends
+#, machine
+	See what's sent	ఏమి పంపబడుతుందో చూడండి
 #. text in preview.rs
 #. the preview pane when no download is selected, under its title
 #, machine
@@ -6687,15 +6877,35 @@
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Select the previous / next download	మునుపటి / తదుపరి డౌన్‌లోడ్‌ను ఎంచుకోండి
+#. text in phonefiletree.rs
+#. the phone's torrent files: a button that chooses every file the search and the kind filter show
+#, machine
+	Select these	వీటిని ఎంచుకోండి
 #. text in the Add torrent window; text in torrentphone.rs
 #. the files chosen: {files} = "3 files", {size} = their total size
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
 #, machine
 	Selected: {files}, {size}	ఎంచుకున్నవి: {files}, {size}
+#. text in crashui.rs
+#. crash report window button: send this report to the developers now, and every report after it by itself (changed in Options → General)
+#, machine
+	Send automatically	స్వయంచాలకంగా పంపండి
+#. text in crashui.rs
+#. crash report window, under the note box, when Send automatically is offered: what an automatic report holds
+#, machine
+	Send automatically sends where in MDM's code this happened and which MDM and system it ran on, and your note privately. Nothing personal.	స్వయంచాలకంగా పంపడం వల్ల MDM కోడ్‌లో ఇది ఎక్కడ జరిగిందో, ఏ MDM మరియు సిస్టమ్‌లో అది నడిచిందో, అలాగే మీ గమనిక ప్రైవేట్‌గా పంపబడతాయి. వ్యక్తిగత సమాచారం ఏదీ ఉండదు.
+#. text in the Options window
+#. checkbox: MDM sends its crash, freeze and internal error reports to its developers by itself (the user agreed); unticked, the crash report window offers to send each one from the browser
+#, machine
+	Send crash reports automatically	క్రాష్ నివేదికలను స్వయంచాలకంగా పంపండి
 #. text in the Options window
 #. Options → Remote → Send to devices: what the window does; "Remote" and "Pair a device" are MDM's page and button on the other device
 #, machine
 	Send downloads to a phone or another computer with MDM on this network. On it, turn on Remote and click Pair a device, then type its code here.	ఈ నెట్‌వర్క్‌లో MDM ఉన్న ఫోన్ లేదా మరొక కంప్యూటర్‌కు డౌన్‌లోడ్‌లను పంపండి. ఆ పరికరంలో రిమోట్‌ను ఆన్ చేసి, పరికరాన్ని జత చేయండి క్లిక్ చేసి, ఆపై దాని కోడ్‌ను ఇక్కడ టైప్ చేయండి.
+#. text in crashui.rs
+#. crash report window button: send this report yourself, from your browser (GitHub's crash report form, or the issue already filed), as before automatic reports
+#, machine
+	Send manually	మాన్యువల్‌గా పంపండి
 #. text in crashui.rs; text in phonesystem.rs
 #. crash report window button: open GitHub's crash report form filled in
 #, machine
@@ -6725,6 +6935,10 @@
 #. Options → Accounts: checkbox: magnet links and .torrent files go to the first account's service, which downloads them; MDM then downloads the files from it (no connections to peers)
 #, machine
 	Send torrents and magnet links to the first account instead of to peers	టొరెంట్‌లు మరియు మాగ్నెట్ లింక్‌లను పీర్‌లకు బదులుగా మొదటి ఖాతాకు పంపండి
+#. text in crashui.rs
+#. crash report window: the automatic report is on its way to the developers
+#, machine
+	Sending the report…	నివేదిక పంపబడుతోంది…
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -6737,6 +6951,9 @@
 #. item in the Categories tree in phonetorrent.rs
 #, machine
 	sent	పంపబడింది
+#. text in crashui.rs
+#, machine
+	Sent: the developers have it. Thank you.	పంపబడింది: డెవలపర్‌లకు అందింది. ధన్యవాదాలు.
 #. text in the Scheduler window
 #, machine
 	September	సెప్టెంబర్
@@ -7628,6 +7845,10 @@
 #. a country's name (where a download's server is)
 #, machine
 	Tanzania	టాంజానియా
+#. text in android/notices.rs
+#. a failed download's notification: a tap opens the app, where Retry is
+#, machine
+	Tap to open it and try again	దాన్ని తెరిచి మళ్లీ ప్రయత్నించడానికి నొక్కండి
 #. text in phoneoptions.rs
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 #, machine
@@ -7857,6 +8078,9 @@
 #. files kept appearing while the user was confirming a torrent start; stop rather than repeat questions indefinitely
 #, machine
 	The destination keeps changing. Stop changes to its files and try starting the torrent again.	గమ్యం మారుతూనే ఉంది. దాని ఫైల్‌లకు మార్పులను ఆపివేసి, టొరెంట్‌ను మళ్లీ ప్రారంభించడానికి ప్రయత్నించండి.
+#. text in crashui.rs
+#, machine
+	The developers' server couldn't be reached: the report waits, and is sent at a later start.	డెవలపర్‌ల సర్వర్‌ను చేరుకోవడం సాధ్యం కాలేదు: నివేదిక వేచి ఉంటుంది, తర్వాతి ప్రారంభంలో పంపబడుతుంది.
 #. text in the Add torrent window
 #. a magnet link's lookup, after 30 seconds: the DHT got no answer from anyone
 #, machine
@@ -7905,6 +8129,10 @@
 #. error installing Mesa's software renderer: a file downloaded isn't the one named in the list of builds MDM accepts (its checksum differs), so it was thrown away
 #, machine
 	the downloaded software renderer isn't the build MDM's list of checked builds names, so it wasn't installed	డౌన్‌లోడ్ చేసిన సాఫ్ట్‌వేర్ రెండరర్ MDM తనిఖీ చేసిన బిల్డ్‌ల జాబితాలో పేర్కొన్న బిల్డ్ కాదు, కాబట్టి అది ఇన్‌స్టాల్ చేయబడలేదు
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: a file downloaded isn't the one named in the list of builds MDM accepts (its checksum differs), so it was thrown away
+#, machine
+	the downloaded yt-dlp isn't the build MDM's list of checked builds names, so it wasn't installed	డౌన్‌లోడ్ చేయబడిన yt-dlp అనేది MDM తనిఖీ చేసిన బిల్డ్‌ల జాబితాలోనిది కాదు, కాబట్టి ఇది ఇన్‌స్టాల్ చేయబడలేదు
 #. message or event log entry in the main window
 #. in the empty download list, under its title
 #, machine
@@ -8550,6 +8778,13 @@
 #. a download's Connection settings → Proxy: the proxy typed in the box beside
 #, machine
 	This proxy:	ఈ ప్రాక్సీ:
+#. text in crashui.rs
+#. crash report window: the crash relay didn't take the automatic report; the browser's way (Send on GitHub) is offered instead
+#, machine
+	This report couldn't be sent automatically: Send on GitHub sends it from your browser.	ఈ నివేదికను స్వయంచాలకంగా పంపడం సాధ్యపడలేదు: GitHubలో పంపు ఎంపిక మీ బ్రౌజర్ నుండి పంపుతుంది.
+#. text in crashui.rs
+#, machine
+	This report is sent automatically when you close this window.	మీరు ఈ విండోను మూసివేసినప్పుడు ఈ నివేదిక స్వయంచాలకంగా పంపబడుతుంది.
 #. text in phonesystem.rs
 #. why a download failed (phone): the server can't resume it; Retry downloads it again from the start
 #, machine
@@ -9475,6 +9710,10 @@
 #. Options → Archives: a label before the list of where extracted files go
 #, machine
 	What an archive holds goes:	ఆర్కైవ్‌లోని కంటెంట్ ఎక్కడికి వెళ్తుంది:
+#. text in crashui.rs
+#. crash report window: label above the exact data an automatic report sends (See what's sent)
+#, machine
+	What is sent automatically, exactly	స్వయంచాలకంగా ఖచ్చితంగా ఏమి పంపబడుతుంది
 #. text in batchphone.rs
 #. the phone's Batch download: the heading over what the * in the address becomes
 #, machine
@@ -9552,10 +9791,18 @@
 #. Options → Accounts: Windows Credential Manager didn't answer, so the sign-ins stay in MDM's settings, encrypted so that only this Windows account can read them
 #, machine
 	Windows Credential Manager didn't answer, so sign-ins and passwords are kept in MDM's settings, encrypted for your Windows account.	Windows క్రెడెన్షియల్ మేనేజర్ స్పందించలేదు, కాబట్టి సైన్-ఇన్‌లు మరియు పాస్‌వర్డ్‌లు MDM సెట్టింగ్‌లలో ఉంచబడతాయి, మీ Windows ఖాతా కోసం ఎన్‌క్రిప్ట్ చేయబడ్డాయి.
+#. text in winupdate.rs
+#. Windows 7: Windows' own installer is installing the update (its window and the administrator prompt are Windows'); {kb} = its number
+#, machine
+	Windows is installing {kb}: follow its window.	Windows {kb}ని ఇన్‌స్టాల్ చేస్తోంది: దాని విండోలోని సూచనలను అనుసరించండి.
 #. text in a dialog box
 #. why the computer could not be put to sleep (fills {error})
 #, machine
 	Windows refused	Windows తిరస్కరించింది
+#. text in winupdate.rs
+#. Windows 7: Windows' installer says the update doesn't apply to this computer
+#, machine
+	Windows says {kb} isn't for this computer, so it wasn't installed.	{kb} ఈ కంప్యూటర్‌కు వర్తించదని Windows చెబుతోంది, కాబట్టి ఇది ఇన్‌స్టాల్ చేయబడలేదు.
 #. message or event log entry in the main window
 #. after ticking "Open magnet links and .torrent files with Mister Download Manager", when Windows' Default apps keeps another app; {apps}: their names. "MAGNET" as Windows' Default apps lists it
 #, machine
@@ -9677,6 +9924,10 @@
 #. a download's error: the signed-in Google account may not download this Drive file
 #, machine
 	your Google account has no access to this file, or its owner turned off downloading	మీ Google ఖాతాకు ఈ ఫైల్‌కు యాక్సెస్ లేదు లేదా దాని యజమాని డౌన్‌లోడ్ చేయడాన్ని ఆఫ్ చేశారు
+#. text in crashui.rs
+#. crash report window, under the note box when reports are sent automatically: the note isn't public
+#, machine
+	Your note stays private: only MDM's developer reads it, it is never posted on GitHub.	మీ గమనిక ప్రైవేట్‌గా ఉంటుంది: MDM డెవలపర్ మాత్రమే దాన్ని చదువుతారు, ఇది ఎప్పటికీ GitHubలో పోస్ట్ చేయబడదు.
 #. text in helpers.rs
 #. Video helpers: the person's own gallery-dl is too old and not used; {version} = its version, {oldest} = the oldest MDM can use
 #. {version} = a version number (keep the braces as they are)
@@ -9753,6 +10004,15 @@
 #. message or event log entry in the main window
 #, machine
 	yt-dlp is not installed (Tasks → Download video from a page installs it)	yt-dlp ఇన్‌స్టాల్ చేయబడలేదు (పనులు → పేజీ నుండి వీడియోను డౌన్‌లోడ్ చేయి ఇన్‌స్టాల్ చేస్తుంది)
+#. text in winupdate.rs
+#. Windows 7: yt-dlp can't start without a Windows update this computer lacks; {kb} = its number (KB3063858)
+#, machine
+	yt-dlp needs a Windows update first: Microsoft's {kb}, which this Windows 7 doesn't have yet.	yt-dlpకి ముందుగా Windows నవీకరణ అవసరం: Microsoft యొక్క {kb}, ఇది ఇంకా ఈ Windows 7లో లేదు.
+#. text in winupdate.rs
+#. the confirmation before MDM installs Microsoft's update on Windows 7; {kb} = its number (KB3063858)
+#. \\n starts a new line: break lines where they fit the translation
+#, machine
+	yt-dlp needs Microsoft's update {kb} for Windows 7. MDM downloads it from Microsoft, checks it, and opens Windows' own installer for it. Windows asks for administrator rights, and may need to restart the computer afterwards.\n\nInstall it?	Windows 7 కోసం yt-dlpకి Microsoft నవీకరణ {kb} అవసరం. MDM దీనిని Microsoft నుండి డౌన్‌లోడ్ చేసి, ధృవీకరించి, ఆపై Windows స్వంత ఇన్‌స్టాలర్‌ను తెరుస్తుంది. Windows నిర్వాహక హక్కులను అడుగుతుంది, మరియు ఆ తర్వాత కంప్యూటర్‌ను పునఃప్రారంభించాల్సి రావచ్చు.\n\nదీన్ని ఇన్‌స్టాల్ చేయాలా?
 #. text in the Options window
 #. Options → Sites Logins → Cookies for video sites: the tooltip of its choices
 #, machine
@@ -9969,6 +10229,23 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 	{i} of {n}	{n}లో {i}
+#. text in winupdate.rs
+#. Windows 7: the update is installed, and Windows must restart before yt-dlp can start
+#, machine
+	{kb} is installed: restart the computer, then yt-dlp works.	{kb} ఇన్‌స్టాల్ చేయబడింది: కంప్యూటర్‌ను పునఃప్రారంభించండి, ఆపై yt-dlp పనిచేస్తుంది.
+#. text in winupdate.rs
+#. Windows 7: the update is installed and yt-dlp can start
+#, machine
+	{kb} is installed: yt-dlp works now.	{kb} ఇన్‌స్టాల్ చేయబడింది: yt-dlp ఇప్పుడు పనిచేస్తుంది.
+#. text in winupdate.rs
+#. Windows 7: the person said No to Windows' administrator prompt or to the installer; nothing was installed
+#, machine
+	{kb} wasn't installed: Windows' prompt was answered No.	{kb} ఇన్‌స్టాల్ చేయబడలేదు: Windows ప్రాంప్ట్‌కు 'కాదు' అని సమాధానం ఇవ్వబడింది.
+#. text in winupdate.rs
+#. Windows 7: the update couldn't be downloaded or installed; {error} = why
+#. {error} = an error message (keep the braces as they are)
+#, machine
+	{kb} wasn't installed: {error}	{kb} ఇన్‌స్టాల్ చేయబడలేదు: {error}
 #. text in the Download video window
 #. in Download video's Sound list: a language's sound track that describes the picture for people who can't see it; {language} is the language's name
 #, machine

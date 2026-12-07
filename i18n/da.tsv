@@ -90,6 +90,11 @@
 #, machine
 @plural	This import changes {n} setting. Check it, then choose Apply.|This import changes {n} settings. Check them, then choose Apply.	Denne import ændrer {n} indstilling. Kontrollér den, og vælg derefter Anvend.|Denne import ændrer {n} indstillinger. Kontrollér dem, og vælg derefter Anvend.
 #. count in a dialog box
+#. the Turn off computer / Exit when done window: it waits until no download is still running or finishing (writing its file, being extracted…); {n} = how many are left
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	Waiting for {n} download to finish.|Waiting for {n} downloads to finish.	Venter på, at {n} download bliver færdig.|Venter på, at {n} downloads bliver færdige.
+#. count in a dialog box
 #. under the first failed downloads in the summary of a group of downloads: {n} more failed (Show in list shows them all)
 #. {n} = a number (keep the braces as they are)
 #, machine
@@ -99,6 +104,11 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	and {n} other file|and {n} other files	og {n} anden fil|og {n} andre filer
+#. count in phonefiletree.rs
+#. the phone's torrent files: under a folder's name; {chosen} of its {n} files are chosen and {size} is the folder's size (as in: 312 of 2000 files · 4.1 GB)
+#. {n} = a number; {size} = a file size such as "4.2 MB" (keep the braces as they are)
+#, machine
+@plural	{chosen} of {n} file · {size}|{chosen} of {n} files · {size}	{chosen} af {n} fil · {size}|{chosen} af {n} filer · {size}
 #. count in a download's progress window
 #. a connection closed because the server allows only that many
 #. {host} = a server name such as "example.com"; {n} = a number (keep the braces as they are)
@@ -181,6 +191,16 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{n} file had the name of a file there already and was numbered|{n} files had the name of a file there already and were numbered	{n} fil havde allerede navnet på en fil der og blev nummereret|{n} filer havde allerede navnet på en fil der og blev nummereret
+#. count in phonefiletree.rs
+#. the phone's torrent files: how many files the search and the kind filter show
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	{n} file matches|{n} files match	{n} fil matcher|{n} filer matcher
+#. count in phonefiletree.rs
+#. the phone's torrent files: the bar at the bottom; {n} files and {size} of {total} bytes are chosen to download (as in: 312 files · 4.2 GB of 38 GB chosen)
+#. {n} = a number; {size} = a file size such as "4.2 MB" (keep the braces as they are)
+#, machine
+@plural	{n} file · {size} of {total} chosen|{n} files · {size} of {total} chosen	{n} fil · {size} af {total} valgt|{n} filer · {size} af {total} valgt
 #. count in preview.rs
 #. {n} = a number (keep the braces as they are)
 #, machine
@@ -499,6 +519,14 @@
 #, machine
 	A queue downloads its files a few at a time, now or on a schedule. Add a download to one with Download later.	En kø downloader sine filer få ad gangen, nu eller efter en tidsplan. Føj en download til en kø med Download senere.
 #. text in crashui.rs
+#. crash report window, when the user chose to send crash reports automatically: what happens to this report
+#, machine
+	A report was saved. It goes to the developers by itself when you close this window, with your note if you write one. Nothing personal is sent.	En rapport blev gemt. Den sendes automatisk til udviklerne, når du lukker dette vindue, sammen med din bemærkning, hvis du skriver en. Der sendes ingen personlige oplysninger.
+#. text in crashui.rs
+#. crash report window, when Send automatically and Send manually are offered: what the report is
+#, machine
+	A report was saved. Sending it to the developers helps them fix this; you can read everything it holds below first.	En rapport blev gemt. At sende den til udviklerne hjælper med at løse problemet. Du kan gennemse hele indholdet nedenfor først.
+#. text in crashui.rs
 #. crash report window: what the report is and what Send does
 #, machine
 	A report was saved. Sending it to the developers on GitHub helps them fix this; you can read everything it holds below first. Nothing is sent by itself: Send opens the report form in your browser, filled in, for you to check and submit.	En rapport blev gemt. Ved at sende den til udviklerne på GitHub hjælper du dem med at løse dette; du kan læse alt, hvad den indeholder, nedenfor. Intet sendes af sig selv: Send åbner rapportformularen i din browser, udfyldt, så du kan kontrollere og indsende den.
@@ -519,6 +547,10 @@
 #. an error: a server on this computer redirected the download to the internet, which would not go through the chosen network adapter; {adapter} its name
 #, machine
 	a server on this computer sent the download elsewhere, which would not go through {adapter}	en server på denne computer sendte downloadet et andet sted hen, hvilket ville omgå {adapter}
+#. text in the Options window; text in phonesettings.rs
+#. Import settings: why the settings that run a program (the 7-Zip program, yt-dlp's own config) are not ticked when the review opens
+#, machine
+	A setting that runs a program is not ticked: tick it only if you trust where the file comes from.	En indstilling, der kører et program, er ikke markeret: Markér den kun, hvis du har tillid til, hvor filen kommer fra.
 #. message or event log entry in the main window
 #. tooltip on the disabled Rename box for a single-file torrent
 #, machine
@@ -859,6 +891,29 @@
 #. Options → Add an account: a note under the user name and password fields (Mega-Debrid bans the address for some minutes after a few wrong passwords)
 #, machine
 	After a few wrong passwords the service blocks this connection for some minutes.	Efter et par forkerte adgangskoder blokerer tjenesten denne forbindelse i nogle minutter.
+#. text in a dialog box
+#. the Exit when done window, under "Waiting for 2 downloads to finish.": after they finish, MDM closes
+#, machine
+	After that, Mister Download Manager will exit.	Derefter afsluttes Mister Download Manager.
+#. text in a dialog box
+#. the Turn off computer window, under "Waiting for 2 downloads to finish.": after they finish, a countdown of {n} seconds, then sleep
+#. {n} = a number (keep the braces as they are)
+#, machine
+	After that, the computer will go to sleep in {n} seconds.	Derefter går computeren i slumretilstand om {n} sekunder.
+#. text in a dialog box
+#. the Turn off computer window, under "Waiting for 2 downloads to finish.": after they finish, a countdown of {n} seconds, then hibernate
+#. {n} = a number (keep the braces as they are)
+#, machine
+	After that, the computer will hibernate in {n} seconds.	Derefter går computeren i dvaletilstand om {n} sekunder.
+#. text in a dialog box
+#. the Turn off computer window, under "Waiting for 2 downloads to finish.": after they finish, a countdown of {n} seconds, then shut down
+#. {n} = a number (keep the braces as they are)
+#, machine
+	After that, the computer will shut down in {n} seconds.	Derefter lukker computeren ned om {n} sekunder.
+#. text in a dialog box
+#. the Hang up modem when done window, under "Waiting for 2 downloads to finish.": after they finish, the dial-up connection is ended
+#, machine
+	After that, the dial-up connection will be ended.	Derefter afbrydes opkaldsforbindelsen.
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -889,6 +944,10 @@
 #. the phone's Download a gallery: no limit on how many files
 #, machine
 	All of them	Alle
+#. text in phonesettings.rs
+#. the phone's Import settings: a group's row (under its heading) that ticks all its changes
+#, machine
+	All of this group	Hele denne gruppe
 #. text in grabberphone.rs
 #. the phone's Link grabber: a package's row that ticks all its links
 #, machine
@@ -1076,6 +1135,11 @@
 #. Import settings: no smallest size: files of any size are taken over
 #, machine
 	Any size	Enhver størrelse
+#. text in the Options window; text in phonesettings.rs
+#. button: Import settings: makes the changes ticked; {n} is how many are ticked, {total} how many the import has
+#. {n} = a number (keep the braces as they are)
+#, machine
+	Apply {n} of {total}	Anvend {n} af {total}
 #. button in the Options window; text in phonesettings.rs
 #, machine
 	Apply	Anvend
@@ -1177,6 +1241,10 @@
 #. the trailing ... means it is still going on: keep it
 #, machine
 	Asking...	Spørger...
+#. text in phonefiletree.rs
+#. the phone's torrent files: a filter chip that shows only sound files (songs)
+#, machine
+	Audio	Lyd
 #. text in the Download video window
 #. the phone's Download video page: the choices that are the sound alone
 #, machine
@@ -1320,6 +1388,10 @@
 #. a country's name (where a download's server is)
 #, machine
 	Bosnia and Herzegovina	Bosnien-Hercegovina
+#. text in helpers.rs
+#. the first start's helpers window in MDM's Windows 7 version: yt-dlp's own builds no longer run on Windows 7, so MDM gets a yt-dlp built for Windows 7 (with QuickJS, the JavaScript runtime YouTube needs) and ffmpeg, and checks each file against the list of checked builds MDM publishes and signs (yt-dlp, ffmpeg and QuickJS are program names)
+#, machine
+	Both are open source. MDM gets ffmpeg and a yt-dlp built for Windows 7 (with QuickJS for YouTube) with its own downloader and checks each file against MDM's signed list before it runs. About 30 MB, once.	Begge er open source. MDM henter ffmpeg og en yt-dlp bygget til Windows 7 (med QuickJS til YouTube) med sin egen downloader og kontrollerer hver fil mod MDM's signerede liste, før den køres. Ca. 30 MB, én gang.
 #. text in helpers.rs
 #, machine
 	Both are open source. MDM gets them from their official releases with its own downloader and checks each file's signature before it runs. About 100 MB, once.	Begge er open source. MDM henter dem fra deres officielle udgivelser med sin egen downloader og kontrollerer hver fils signatur, før den kører. Ca. 100 MB, én gang.
@@ -1588,6 +1660,10 @@
 #, machine
 	Checked, a click on MDM's icon shows what is downloading, with Pause and Cancel, and a double click opens the window; unchecked, a click shows or hides the window	Markeret: et klik på MDM's ikon viser, hvad der hentes, med Pause og Annuller, og et dobbeltklik åbner vinduet; ikke markeret: et klik viser eller skjuler vinduet
 #. text in the Options window
+#. tooltip of "Send crash reports automatically": what is sent and what isn't, and what happens when unticked
+#, machine
+	Checked, a crash, freeze or internal error is reported to MDM's developers by itself: where in MDM's code it happened, and which MDM and system it ran on. Nothing personal. Unchecked, the crash report window offers to send each report from your browser	Når feltet er markeret, sendes en rapport om nedbrud, frysninger eller interne fejl automatisk til MDMs udviklere: hvor i MDMs kode det skete, og hvilken version af MDM og hvilket system det kørte på. Ingen personlige oplysninger. Hvis feltet ikke er markeret, giver nedbrudsrapportvinduet mulighed for at sende hver rapport via browseren
+#. text in the Options window
 #. tooltip of the close-setting: checked keeps MDM running when the window closes, in the notification area when available or else the taskbar; downloads continue; unchecked closing quits
 #, machine
 	Checked, closing the window keeps MDM running: it hides in the notification area when available, or minimizes to the taskbar otherwise, and downloads continue; unchecked, closing quits MDM	Hvis afkrydset, fortsætter MDM med at køre, når vinduet lukkes: det skjules i meddelelsesområdet, hvis tilgængeligt, eller minimeres ellers til proceslinjen, og downloads fortsætter; hvis ikke afkrydset, lukkes MDM, når vinduet lukkes
@@ -1674,6 +1750,10 @@
 #. the Columns dialog: what it is for, above its list of the download list's columns
 #, machine
 	Choose columns to show	Vælg kolonner, der skal vises
+#. text in torrentphone.rs
+#. the phone's Add torrent: the row that opens the torrent's files, to choose which to download
+#, machine
+	Choose files	Vælg filer
 #. text in langpick.rs
 #, machine
 	Choose the language Mister Download Manager shows its windows in:	Vælg det sprog, Mister Download Manager skal vise sine vinduer på:
@@ -2083,6 +2163,10 @@
 #. window title: an archive (zip, 7z, rar) that was downloaded is damaged
 #, machine
 	Damaged archive	Beskadiget arkiv
+#. text in android/notices.rs
+#. a notification's title: a finished archive whose test found damaged files
+#, machine
+	Damaged download	Beskadiget download
 #. text in the download list (sizes, speeds, status)
 #. a download's status, whole (the Status cell's tip): its archive's test found it damaged; "Redownload" is the right-click command
 #, machine
@@ -2546,6 +2630,15 @@
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
 #, machine
 	Downloading Mesa's software renderer: {done} of {size}	Henter Mesa's softwaregengiver: {done} af {size}
+#. text in winupdate.rs
+#. Windows 7: MDM is starting to download Microsoft's update; {kb} = its number
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Downloading Microsoft's {kb}...	Downloader Microsofts {kb}...
+#. text in winupdate.rs
+#. Windows 7: MDM is downloading Microsoft's update; {kb} = its number, {percent} = how far, a number
+#, machine
+	Downloading Microsoft's {kb}... {percent}%	Downloader Microsofts {kb}... {percent} %
 #. text in archtest.rs
 #. in a download's log: after its archive test found damaged files, only their bytes are downloaded again from the same server; {size} like "1.20 MB"
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
@@ -3124,6 +3217,10 @@
 #. Options → Archives → Link grabber, one line with two boxes: an FTP folder or a web server's folder listing ("Index of") given to Link grabber is read with its subfolders: {depth} is a number box (how many levels of subfolders, 3 at first; 0 is the folder's own files only), {types} a text box (file types such as ISO ZIP; empty for every type)
 #, machine
 	Folders: {depth} levels deep, types: {types}	Mapper: {depth} niveauer dybt, typer: {types}
+#. text in crashui.rs
+#. crash report window: link that opens the GitHub issue the automatic report was filed as
+#, machine
+	Follow it on GitHub	Følg sagen på GitHub
 #. text in phonesettings.rs
 #. the phone's Settings → Look: the theme that is light or dark as the phone is
 #, machine
@@ -3197,6 +3294,10 @@
 #. a promise in the helpers window: the helpers are free, official and checked
 #, machine
 	Free, official and checked	Gratis, officiel og kontrolleret
+#. text in helpers.rs
+#. a promise in the helpers window of MDM's Windows 7 version: the helpers are free, open source and checked
+#, machine
+	Free, open source and checked	Gratis, open source og kontrolleret
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -3652,6 +3753,10 @@
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	In the categories: the selected category's menu	I kategorierne: menuen for den valgte kategori
+#. text in settingsio.rs
+#. Import settings: an entry of a list setting (a tracker's address) that the list has, shown by its name alone
+#, machine
+	In the list	På listen
 #. text in the Options window
 #. Options → Accounts: the account's sign-in is in the system's keyring (Linux), which is locked now; MDM never unlocks it
 #, machine
@@ -3701,6 +3806,10 @@
 #. in the "7-Zip needed" window, under why
 #, machine
 	Install 7-Zip (free), then right-click the download and choose Extract.	Installer 7-Zip (gratis), højreklik derefter på overførslen, og vælg Udpak.
+#. text in winupdate.rs
+#. the title of the confirmation before MDM installs Microsoft's update on Windows 7
+#, machine
+	Install a Windows update	Installer en Windows-opdatering
 #. text in helpers.rs; text in the Download video window
 #. button: download and install the ffmpeg program
 #, machine
@@ -3717,6 +3826,10 @@
 #. button in Download video: download and install Node.js, the JavaScript runtime YouTube needs (Node.js is a program's name)
 #, machine
 	Install Node.js	Installer Node.js
+#. text in winupdate.rs
+#. button where MDM's Windows 7 version offers yt-dlp and Windows lacks the update it needs: download Microsoft's update and install it (asks first)
+#, machine
+	Install the Windows update	Installer Windows-opdateringen
 #. text in unix.rs
 #. Linux, after a missing library's name, on a distribution MDM doesn't know
 #, machine
@@ -3753,6 +3866,10 @@
 #. text in a dialog box
 #, machine
 	Invalid address	Ugyldig adresse
+#. text in phonefiletree.rs
+#. the phone's torrent files: a button that chooses the files not chosen and leaves out the chosen ones
+#, machine
+	Invert	Inverter
 #. text in the Options window
 #. Options → DNS over HTTPS: label before the server's IP addresses, which may be left empty
 #, machine
@@ -4063,6 +4180,10 @@
 #, machine
 	Last file:	Sidste fil:
 #. text in the Options window
+#. Options → General, after "Send crash reports automatically": a link to the GitHub issue the last automatic crash report was filed as; {number} is the issue's number
+#, machine
+	Last report: #{number}	Sidste rapport: #{number}
+#. text in the Options window
 #. column title: when the device last reached MDM
 #, machine
 	Last seen	Sidst set
@@ -4082,6 +4203,10 @@
 #. text in the Options window
 #, machine
 	Launch Mister Download Manager on startup	Start Mister Download Manager ved opstart
+#. text in phonefiletree.rs
+#. the phone's torrent files: a button that leaves out every file the search and the kind filter show
+#, machine
+	Leave these out	Udelad disse
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -4551,6 +4676,27 @@
 #. error installing Mesa's software renderer: the list of builds MDM accepts doesn't carry MDM's own signature
 #, machine
 	MDM's list of checked software renderers isn't signed by MDM's key, so nothing was installed	MDM's liste over kontrollerede softwaregengivere er ikke signeret af MDM's nøgle, så intet blev installeret
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts couldn't be read; {detail} = the technical detail, in English
+#, machine
+	MDM's list of checked yt-dlp builds can't be read ({detail})	MDM's liste over kontrollerede yt-dlp-builds kan ikke læses ({detail})
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: MDM installs only the Windows 7 builds named in a list it publishes, signed with its key, and that list couldn't be downloaded; {error} = why
+#. {error} = an error message (keep the braces as they are)
+#, machine
+	MDM's list of checked yt-dlp builds could not be downloaded: {error}	MDM's liste over kontrollerede yt-dlp-builds kunne ikke downloades: {error}
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts has none for this computer's processor
+#, machine
+	MDM's list of checked yt-dlp builds has none for this computer	MDM's liste over kontrollerede yt-dlp-builds indeholder ingen til denne computer
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts is older than one this copy of MDM already used (it never goes back to an older list)
+#, machine
+	MDM's list of checked yt-dlp builds is older than one already used, so yt-dlp wasn't installed	MDM's liste over kontrollerede yt-dlp-builds er ældre end en allerede anvendt version, så yt-dlp blev ikke installeret
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts doesn't carry MDM's own signature
+#, machine
+	MDM's list of checked yt-dlp builds isn't signed by MDM's key, so yt-dlp wasn't installed	MDM's liste over kontrollerede yt-dlp-builds er ikke signeret med MDM's nøgle, så yt-dlp blev ikke installeret
 #. text in phoneoptions.rs
 #. the phone's Settings → Connection: no User-Agent of the user's own is set (MDM's own is sent)
 #, machine
@@ -4898,6 +5044,10 @@
 #. Link grabber, a link's status: a Google Drive folder that isn't shared with everyone needs the browser's Google sign-in. The sentence is the cell's hover tip
 #, machine
 	Needs a sign-in	Kræver login
+#. text in winupdate.rs
+#. Helpers, yt-dlp's row on Windows 7 (one line): yt-dlp can't start without a Windows update this computer lacks; {kb} = its number (KB3063858)
+#, machine
+	Needs Microsoft's update {kb} first	Kræver Microsofts opdatering {kb} først
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -5067,6 +5217,10 @@
 #. tooltip on the Scheduler's weekdays when none is ticked
 #, machine
 	No day is ticked: the queue will not start	Ingen dag er markeret: køen starter ikke
+#. text in a dialog box
+#. the Turn off computer window, once every download running has finished (or failed, or was stopped): the countdown follows
+#, machine
+	No download is running any more.	Der er ikke længere nogen igangværende download.
 #. message or event log entry in the main window
 #, machine
 	No download links were found in the clipboard. Copy a text with http, https, ftp or magnet links in it, and try again.	Der blev ikke fundet nogen downloadlinks i udklipsholderen. Kopiér en tekst med http-, https-, ftp- eller magnetlinks, og prøv igen.
@@ -5118,6 +5272,10 @@
 #. Scheduler → Files in the queue: the title in the empty list
 #, machine
 	No files in this queue	Ingen filer i denne kø
+#. text in phonefiletree.rs
+#. the phone's torrent files: the search and the kind filter show no file
+#, machine
+	No files match	Ingen filer matcher
 #. text in a dialog box
 #, machine
 	No folders yet	Ingen mapper endnu
@@ -5318,6 +5476,10 @@
 #. value in a column's filter list in the download list
 #, machine
 	Not in a queue	Ikke i en kø
+#. text in settingsio.rs
+#. Import settings: an entry of a list setting (a site rule, a tracker, a category) that the list doesn't have (before the import, or after it)
+#, machine
+	Not in the list	Ikke på listen
 #. text in helpersphone.rs
 #. the phone's Helpers: a helper isn't on the phone
 #, machine
@@ -5551,6 +5713,10 @@
 #. text in the Options window
 #, machine
 	One address per line; * stands for any text: example.com/private/*	Én adresse pr. linje; * står for enhver tekst: example.com/private/*
+#. text in phonefiletree.rs
+#. the phone's torrent files: said when an action would leave no file chosen; a torrent already added downloads one file at least; {file} is the file kept
+#, machine
+	One file stays chosen: {file}	Én fil forbliver valgt: {file}
 #. text in settingsnames.rs
 #, machine
 	One folder for every download	Én mappe til hver download
@@ -5945,6 +6111,10 @@
 #. text in settingsnames.rs
 #, machine
 	Phone: delete the finished files too	Telefon: slet også de færdige filer
+#. text in phonefiletree.rs
+#. the phone's torrent files: a filter chip that shows only picture files (photos, covers)
+#, machine
+	Pictures	Billeder
 #. text in a download's progress window
 #. tab title: the parts the torrent is made of
 #, machine
@@ -6193,6 +6363,10 @@
 #. choice in Download video's Part: cut where the video has a keyframe, the streams copied as they are (fast; it may start a little before From)
 #, machine
 	Quick cut, at keyframes	Hurtig klipning, ved keyframes
+#. text in helpers.rs
+#. Helpers, Windows 7: no JavaScript runtime yet; MDM's yt-dlp for Windows 7 brings QuickJS (a program's name) with it
+#, machine
+	QuickJS comes with MDM's yt-dlp for Windows 7	QuickJS følger med MDM's yt-dlp til Windows 7
 #. text in the Options window
 #. Options → Sites Logins → Cookies for video sites: a note under the choices
 #, machine
@@ -6376,6 +6550,10 @@
 #. the phone's Help page: under Report a problem
 #, machine
 	Report a problem	Rapportér et problem
+#. text in crashui.rs
+#. crash report window: the automatic report was filed on GitHub as this issue; {number} is the issue's number
+#, machine
+	Reported: #{number}.	Rapporteret: #{number}.
 #. text in a download's Properties window
 #. a download's Connection settings on a phone: the title of the form of one request header
 #, machine
@@ -6630,6 +6808,10 @@
 #. the phone's browser's settings: the search engine
 #, machine
 	Search engine	Søgemaskine
+#. text in phonefiletree.rs
+#. the phone's torrent files: the hint in the search box over the list of files
+#, machine
+	Search files	Søg efter filer
 #. text in phonebrowser.rs
 #. the phone's browser: the address bar's hint
 #, machine
@@ -6648,6 +6830,14 @@
 #. window title when a server's HTTPS certificate is refused
 #, machine
 	Security Alert	Sikkerhedsadvarsel
+#. text in crashui.rs
+#. crash report window link: back from what an automatic report sends to the whole report
+#, machine
+	See the report	Se rapporten
+#. text in crashui.rs
+#. crash report window link: shows exactly the data an automatic crash report sends
+#, machine
+	See what's sent	Se hvad der sendes
 #. text in preview.rs
 #. the preview pane when no download is selected, under its title
 #, machine
@@ -6684,15 +6874,35 @@
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Select the previous / next download	Vælg den forrige/næste download
+#. text in phonefiletree.rs
+#. the phone's torrent files: a button that chooses every file the search and the kind filter show
+#, machine
+	Select these	Vælg disse
 #. text in the Add torrent window; text in torrentphone.rs
 #. the files chosen: {files} = "3 files", {size} = their total size
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
 #, machine
 	Selected: {files}, {size}	Valgt: {files}, {size}
+#. text in crashui.rs
+#. crash report window button: send this report to the developers now, and every report after it by itself (changed in Options → General)
+#, machine
+	Send automatically	Send automatisk
+#. text in crashui.rs
+#. crash report window, under the note box, when Send automatically is offered: what an automatic report holds
+#, machine
+	Send automatically sends where in MDM's code this happened and which MDM and system it ran on, and your note privately. Nothing personal.	Send automatisk sender oplysninger om, hvor i koden dette skete, hvilken MDM-version og hvilket operativsystem der kørte, samt din note fortroligt. Ingen personlige oplysninger.
+#. text in the Options window
+#. checkbox: MDM sends its crash, freeze and internal error reports to its developers by itself (the user agreed); unticked, the crash report window offers to send each one from the browser
+#, machine
+	Send crash reports automatically	Send nedbrudsrapporter automatisk
 #. text in the Options window
 #. Options → Remote → Send to devices: what the window does; "Remote" and "Pair a device" are MDM's page and button on the other device
 #, machine
 	Send downloads to a phone or another computer with MDM on this network. On it, turn on Remote and click Pair a device, then type its code here.	Send downloads til en telefon eller en anden computer med MDM på dette netværk. Slå Fjernbetjening til på den, klik på »Par en enhed«, og skriv derefter dens kode her.
+#. text in crashui.rs
+#. crash report window button: send this report yourself, from your browser (GitHub's crash report form, or the issue already filed), as before automatic reports
+#, machine
+	Send manually	Send manuelt
 #. text in crashui.rs; text in phonesystem.rs
 #. crash report window button: open GitHub's crash report form filled in
 #, machine
@@ -6722,6 +6932,10 @@
 #. Options → Accounts: checkbox: magnet links and .torrent files go to the first account's service, which downloads them; MDM then downloads the files from it (no connections to peers)
 #, machine
 	Send torrents and magnet links to the first account instead of to peers	Send torrents og magnetlinks til den første konto i stedet for til peers
+#. text in crashui.rs
+#. crash report window: the automatic report is on its way to the developers
+#, machine
+	Sending the report…	Sender rapporten…
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -6734,6 +6948,9 @@
 #. item in the Categories tree in phonetorrent.rs
 #, machine
 	sent	sendt
+#. text in crashui.rs
+#, machine
+	Sent: the developers have it. Thank you.	Sendt: Udviklerne har modtaget den. Tak.
 #. text in the Scheduler window
 #, machine
 	September	September
@@ -7625,6 +7842,10 @@
 #. a country's name (where a download's server is)
 #, machine
 	Tanzania	Tanzania
+#. text in android/notices.rs
+#. a failed download's notification: a tap opens the app, where Retry is
+#, machine
+	Tap to open it and try again	Tryk for at åbne den og prøve igen
 #. text in phoneoptions.rs
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 #, machine
@@ -7854,6 +8075,9 @@
 #. files kept appearing while the user was confirming a torrent start; stop rather than repeat questions indefinitely
 #, machine
 	The destination keeps changing. Stop changes to its files and try starting the torrent again.	Destinationen ændrer sig hele tiden. Stop ændringerne af dens filer, og prøv at starte torrenten igen.
+#. text in crashui.rs
+#, machine
+	The developers' server couldn't be reached: the report waits, and is sent at a later start.	Der kunne ikke oprettes forbindelse til udviklernes server: Rapporten gemmes og sendes ved næste start.
 #. text in the Add torrent window
 #. a magnet link's lookup, after 30 seconds: the DHT got no answer from anyone
 #, machine
@@ -7902,6 +8126,10 @@
 #. error installing Mesa's software renderer: a file downloaded isn't the one named in the list of builds MDM accepts (its checksum differs), so it was thrown away
 #, machine
 	the downloaded software renderer isn't the build MDM's list of checked builds names, so it wasn't installed	den hentede softwaregengiver er ikke den build, MDM's liste over kontrollerede builds navngiver, så den blev ikke installeret
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: a file downloaded isn't the one named in the list of builds MDM accepts (its checksum differs), so it was thrown away
+#, machine
+	the downloaded yt-dlp isn't the build MDM's list of checked builds names, so it wasn't installed	den hentede yt-dlp svarer ikke til den version, der er angivet i MDM's liste over kontrollerede versioner, så den blev ikke installeret
 #. message or event log entry in the main window
 #. in the empty download list, under its title
 #, machine
@@ -8547,6 +8775,13 @@
 #. a download's Connection settings → Proxy: the proxy typed in the box beside
 #, machine
 	This proxy:	Denne proxy:
+#. text in crashui.rs
+#. crash report window: the crash relay didn't take the automatic report; the browser's way (Send on GitHub) is offered instead
+#, machine
+	This report couldn't be sent automatically: Send on GitHub sends it from your browser.	Denne rapport kunne ikke sendes automatisk: Send på GitHub sender den fra din browser.
+#. text in crashui.rs
+#, machine
+	This report is sent automatically when you close this window.	Denne rapport sendes automatisk, når du lukker dette vindue.
 #. text in phonesystem.rs
 #. why a download failed (phone): the server can't resume it; Retry downloads it again from the start
 #, machine
@@ -9468,6 +9703,10 @@
 #. Options → Archives: a label before the list of where extracted files go
 #, machine
 	What an archive holds goes:	Indholdet af et arkiv gemmes i:
+#. text in crashui.rs
+#. crash report window: label above the exact data an automatic report sends (See what's sent)
+#, machine
+	What is sent automatically, exactly	Helt præcist hvad der sendes automatisk
 #. text in batchphone.rs
 #. the phone's Batch download: the heading over what the * in the address becomes
 #, machine
@@ -9545,10 +9784,18 @@
 #. Options → Accounts: Windows Credential Manager didn't answer, so the sign-ins stay in MDM's settings, encrypted so that only this Windows account can read them
 #, machine
 	Windows Credential Manager didn't answer, so sign-ins and passwords are kept in MDM's settings, encrypted for your Windows account.	Windows Credential Manager svarede ikke, så loginoplysninger og adgangskoder opbevares i MDM's indstillinger, krypteret, så kun din Windows-konto kan læse dem.
+#. text in winupdate.rs
+#. Windows 7: Windows' own installer is installing the update (its window and the administrator prompt are Windows'); {kb} = its number
+#, machine
+	Windows is installing {kb}: follow its window.	Windows installerer {kb}: Følg vejledningen i vinduet.
 #. text in a dialog box
 #. why the computer could not be put to sleep (fills {error})
 #, machine
 	Windows refused	Windows afviste det
+#. text in winupdate.rs
+#. Windows 7: Windows' installer says the update doesn't apply to this computer
+#, machine
+	Windows says {kb} isn't for this computer, so it wasn't installed.	Windows siger, at {kb} ikke gælder for denne computer, så den blev ikke installeret.
 #. message or event log entry in the main window
 #. after ticking "Open magnet links and .torrent files with Mister Download Manager", when Windows' Default apps keeps another app; {apps}: their names. "MAGNET" as Windows' Default apps lists it
 #, machine
@@ -9670,6 +9917,10 @@
 #. a download's error: the signed-in Google account may not download this Drive file
 #, machine
 	your Google account has no access to this file, or its owner turned off downloading	din Google-konto har ikke adgang til denne fil, eller dens ejer har slået download fra
+#. text in crashui.rs
+#. crash report window, under the note box when reports are sent automatically: the note isn't public
+#, machine
+	Your note stays private: only MDM's developer reads it, it is never posted on GitHub.	Din note forbliver privat: Kun udvikleren af MDM læser den, og den slås aldrig op på GitHub.
 #. text in helpers.rs
 #. Video helpers: the person's own gallery-dl is too old and not used; {version} = its version, {oldest} = the oldest MDM can use
 #. {version} = a version number (keep the braces as they are)
@@ -9746,6 +9997,15 @@
 #. message or event log entry in the main window
 #, machine
 	yt-dlp is not installed (Tasks → Download video from a page installs it)	yt-dlp er ikke installeret (Opgaver → Download video fra en side installerer det)
+#. text in winupdate.rs
+#. Windows 7: yt-dlp can't start without a Windows update this computer lacks; {kb} = its number (KB3063858)
+#, machine
+	yt-dlp needs a Windows update first: Microsoft's {kb}, which this Windows 7 doesn't have yet.	yt-dlp kræver en Windows-opdatering først: Microsofts {kb}, som denne Windows 7 mangler.
+#. text in winupdate.rs
+#. the confirmation before MDM installs Microsoft's update on Windows 7; {kb} = its number (KB3063858)
+#. \\n starts a new line: break lines where they fit the translation
+#, machine
+	yt-dlp needs Microsoft's update {kb} for Windows 7. MDM downloads it from Microsoft, checks it, and opens Windows' own installer for it. Windows asks for administrator rights, and may need to restart the computer afterwards.\n\nInstall it?	yt-dlp kræver Microsofts opdatering {kb} til Windows 7. MDM downloader den fra Microsoft, kontrollerer den og åbner Windows' eget installationsprogram. Windows beder om administratorrettigheder og skal muligvis genstarte computeren bagefter.\n\nVil du installere den?
 #. text in the Options window
 #. Options → Sites Logins → Cookies for video sites: the tooltip of its choices
 #, machine
@@ -9966,6 +10226,23 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 	{i} of {n}	{i} af {n}
+#. text in winupdate.rs
+#. Windows 7: the update is installed, and Windows must restart before yt-dlp can start
+#, machine
+	{kb} is installed: restart the computer, then yt-dlp works.	{kb} er installeret: Genstart computeren, så virker yt-dlp.
+#. text in winupdate.rs
+#. Windows 7: the update is installed and yt-dlp can start
+#, machine
+	{kb} is installed: yt-dlp works now.	{kb} er installeret: yt-dlp virker nu.
+#. text in winupdate.rs
+#. Windows 7: the person said No to Windows' administrator prompt or to the installer; nothing was installed
+#, machine
+	{kb} wasn't installed: Windows' prompt was answered No.	{kb} blev ikke installeret: Der blev svaret Nej til Windows-prompten.
+#. text in winupdate.rs
+#. Windows 7: the update couldn't be downloaded or installed; {error} = why
+#. {error} = an error message (keep the braces as they are)
+#, machine
+	{kb} wasn't installed: {error}	{kb} blev ikke installeret: {error}
 #. text in the Download video window
 #. in Download video's Sound list: a language's sound track that describes the picture for people who can't see it; {language} is the language's name
 #, machine

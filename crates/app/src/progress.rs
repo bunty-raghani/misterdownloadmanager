@@ -324,6 +324,9 @@ pub struct Progress {
     /// The torrent session (the app's), for a finished torrent still shared without a `Run`:
     /// its tabs read the session directly.
     pub host: Option<crate::torrents::Host>,
+    /// A torrent out of the session (finished and not shared, or stopped, #2800): what its kept
+    /// files say, read off the window's thread, for its tabs.
+    kept: crate::torrents::KeptDetails,
     /// Hidden in the notification area (#63): not shown, its tab and choices kept for when it
     /// comes back (the tray's "Downloads in progress", or the download double-clicked).
     pub hidden: bool,
@@ -441,6 +444,7 @@ impl Progress {
             show_complete,
             sharing: String::new(),
             host: None,
+            kept: Default::default(),
             hidden: false,
             raised: false,
             tray: false,
@@ -926,7 +930,17 @@ impl Progress {
                 311.0,
                 82.0,
             ),
-            ("Cancel", 422.0, 73.0),
+            // A torrent's window stays open once it has finished (#2800): Close then, laid out
+            // for the longer of the two from the start.
+            (
+                if item.torrent.is_some() {
+                    winui::widest_label(&p, &["Cancel", "Close"])
+                } else {
+                    "Cancel"
+                },
+                422.0,
+                73.0,
+            ),
         ];
         if web_page {
             row.insert(1, (open_label, 176.0, 127.0));
@@ -981,25 +995,19 @@ impl Progress {
         {
             action = pause_action(running, live, endless);
         }
-        // A finished download's window closes; it must never offer to cancel (and throw the
-        // finished file back to Stopped).
-        let finished = item.status == Status::Complete;
-        let cancel_label = if finished {
-            crate::i18n::mark("Close")
-        } else {
-            "Cancel"
-        };
+        // A finished torrent's window has nothing to cancel: Close.
+        let finished_torrent = item.torrent.is_some() && item.status == Status::Complete;
         if winui::button(
             ui,
             r(lower, cancel_at.0, 206.0, cancel_at.1, 22.0),
-            cancel_label,
+            if finished_torrent { "Close" } else { "Cancel" },
             ButtonKind::Normal,
             false,
             None,
         )
         .clicked()
         {
-            action = if finished {
+            action = if finished_torrent {
                 Action::Close
             } else {
                 Action::Cancel
@@ -1878,6 +1886,8 @@ impl Progress {
                 }
                 .to_owned()
             }
+            // A finished torrent being shared says so, as its row in the list does (#2800).
+            Status::Complete if let Some(sharing) = item.sharing.text() => sharing,
             // i18n: a download's status (state it is in, not a command): finished
             Status::Complete => crate::i18n::t("Complete").to_owned(),
             // i18n: a download's status (state it is in, not a command): stopped for now
@@ -1919,11 +1929,9 @@ impl Progress {
                     Some(frac) if crate::i18n::code() == "en" => {
                         format!("{} ( {:.2} % )", size3(item.downloaded), frac * 100.0) // not translated: English path (IDM's spacing)
                     }
-                    Some(frac) => format!(
-                        "{} ( {} )",
-                        size3(item.downloaded),
-                        crate::i18n::percent(frac, 2)
-                    ),
+                    Some(frac) => {
+                        share_in_brackets(&size3(item.downloaded), &crate::i18n::percent(frac, 2))
+                    }
                 },
             ),
             (
@@ -2109,17 +2117,10 @@ impl Progress {
     /// A torrent's details: a tab strip where the connections caption is, the piece map in
     /// the segment bar, and the tab's table below.
     fn torrent_details(&mut self, ui: &mut Ui, p: &egui::Painter, o: Pos2, item: &Item) {
-        let d = match item.live.as_ref().map(|l| &*l.dl) {
-            Some(crate::model::Job::Torrent(run)) => Some(run.details()),
-            // Finished and still shared (no Run): the session has it all the same, so the
-            // tabs stay, the General tab's share ratio included.
-            _ => self
-                .host
-                .as_ref()
-                .and_then(|h| h.get())
-                .zip(item.torrent.as_ref())
-                .and_then(|(t, spec)| crate::torrents::details_of(&t, &spec.hash)),
-        };
+        // Its run's; finished and still shared (no Run), the session's, the General tab's share
+        // ratio included; out of the session (finished and not shared, or stopped), what its
+        // kept files say (#2800): its files can be ticked there too.
+        let d = crate::torrents::window_details(item, self.host.as_ref(), &self.kept, ui.ctx());
         let tabs = [
             // i18n: tab title: the torrent's files
             (TTab::Files, crate::i18n::mark("Files")),
@@ -2314,6 +2315,11 @@ impl Progress {
                                 ],
                             )
                         }),
+                    ],
+                    // What it sends now: a finished torrent's sharing shows here (#2800).
+                    vec![
+                        t("Upload speed"),
+                        st.map_or(String::new(), |s| model::rate(s.up_speed)),
                     ],
                     vec![
                         // i18n: how much was sent to other peers
@@ -3052,6 +3058,13 @@ fn spoken_name(caption: &str, value: &str) -> String {
     name.replace('&', "&&")
 }
 
+/// The amount received with its share, in a language other than English: plain brackets around
+/// the share as the language writes it, "10,808 MB (%4,66)" (#2594). English keeps IDM's
+/// "( 4.66 % )": the spaces inside were IDM's English layout, not a rule of the other languages.
+fn share_in_brackets(size: &str, share: &str) -> String {
+    format!("{size} ({share})")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -3284,6 +3297,14 @@ mod tests {
             60.0,
             "never past the Info column"
         );
+    }
+
+    /// Other languages put their share in plain brackets, without English's inner spaces
+    /// (#2594: Turkish showed "( %4,66 )").
+    #[test]
+    fn a_translated_share_sits_in_plain_brackets() {
+        assert_eq!(share_in_brackets("10,808 MB", "%4,66"), "10,808 MB (%4,66)");
+        assert_eq!(share_in_brackets("1,5 MB", "4,66 %"), "1,5 MB (4,66 %)");
     }
 
     /// A download of unknown size has no percentage in its title (from #384).

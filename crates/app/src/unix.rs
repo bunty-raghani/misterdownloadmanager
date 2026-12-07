@@ -4034,6 +4034,14 @@ pub fn dump_now() -> bool {
     })
 }
 
+/// The computer's sleep and wake for crash.rs's freeze watchdog (win32.rs has Windows' power
+/// notifications). Not asked for here: Linux's and macOS's monotonic clocks stop while the
+/// computer sleeps and their wall clocks don't, so the watchdog sees every sleep by its clocks,
+/// and a sleep that cuts a report short by the same clocks, after it.
+pub fn watch_power(_power: fn(bool)) -> bool {
+    false
+}
+
 /// This thread's id as the dump knows it: the tid on Linux; on macOS none (the dump's ids are
 /// Mach port names of the monitor's own; the window thread is found as the main thread).
 #[allow(unsafe_code)]
@@ -4662,6 +4670,35 @@ fn ns_app() -> Option<*mut objc2::runtime::AnyObject> {
     // SAFETY: on the main thread (just checked); the class method that gives the application.
     let app: *mut AnyObject = unsafe { msg_send![cls, sharedApplication] };
     (!app.is_null()).then_some(app)
+}
+
+/// macOS: whether the system's appearance is dark now (System Settings → Appearance, Auto
+/// included), from `NSApplication.effectiveAppearance`, which follows it live; `None` off the
+/// main thread or before macOS 10.14. Not the window's: MDM sets the window's own appearance to
+/// its light or dark mode (`theme::apply_mode`), and from then on winit reports that one and
+/// hears no change of the system's, so a switch to Dark Mode went unseen until a restart (#2529).
+#[cfg(target_os = "macos")]
+#[allow(unsafe_code)]
+pub fn macos_system_dark() -> Option<bool> {
+    use objc2::runtime::{AnyObject, Bool};
+    use objc2::{msg_send, sel};
+    use objc2_foundation::NSString;
+    // SAFETY: on the main thread (`ns_app`); `effectiveAppearance` is asked only where the
+    // application answers it, and gives an NSAppearance, whose `name` is an NSString.
+    unsafe {
+        let app = ns_app()?;
+        let answers: Bool = msg_send![app, respondsToSelector: sel!(effectiveAppearance)];
+        if !answers.as_bool() {
+            return None;
+        }
+        let appearance: *mut AnyObject = msg_send![app, effectiveAppearance];
+        if appearance.is_null() {
+            return None;
+        }
+        let name: *const NSString = msg_send![appearance, name];
+        // NSAppearanceNameDarkAqua, its high-contrast and vibrant variants.
+        Some(name.as_ref()?.to_string().contains("Dark"))
+    }
 }
 
 /// macOS: whether `NSApplication.sharedApplication` is currently the active foreground app with a
@@ -7510,6 +7547,65 @@ mod fileclip_tests {
     }
 }
 
+/// Why MDM can't connect (#2545, netcheck.rs): the outgoing firewalls this computer runs, each
+/// one's name and whether it is known to stop programs' outgoing connections here, read without
+/// root and without changing anything. Linux: OpenSnitch (asks about every program's outgoing
+/// connections), ufw (on, and its default for outgoing connections in /etc/default/ufw),
+/// firewalld (its zones filter incoming connections; outgoing only with rules of its own, which
+/// need root to read) and nftables (its configuration, when readable, with an output chain that
+/// drops). The ruleset in force (`nft list ruleset`, `iptables -S`) needs root: not read.
+#[cfg(target_os = "linux")]
+pub(crate) fn security_products() -> Vec<(String, bool)> {
+    let read = |p: &str| std::fs::read_to_string(p).ok();
+    let mut out = Vec::new();
+    if process_running("opensnitchd") {
+        out.push(("OpenSnitch".to_owned(), true));
+    }
+    if let (Some(conf), Some(defaults)) = (read("/etc/ufw/ufw.conf"), read("/etc/default/ufw"))
+        && let Some(blocks) = crate::netcheck::ufw_blocks_out(&conf, &defaults)
+    {
+        out.push(("ufw".to_owned(), blocks));
+    }
+    if process_running("firewalld") {
+        out.push(("firewalld".to_owned(), false));
+    }
+    if read("/etc/nftables.conf").is_some_and(|c| crate::netcheck::nft_drops_output(&c)) {
+        out.push(("nftables".to_owned(), true));
+    }
+    out
+}
+
+/// Whether a process named `name` runs (its /proc/<pid>/comm, readable by every user).
+#[cfg(target_os = "linux")]
+fn process_running(name: &str) -> bool {
+    let Ok(dir) = std::fs::read_dir("/proc") else {
+        return false;
+    };
+    dir.flatten()
+        .filter(|e| {
+            e.file_name()
+                .to_string_lossy()
+                .bytes()
+                .all(|b| b.is_ascii_digit())
+        })
+        .any(|e| std::fs::read_to_string(e.path().join("comm")).is_ok_and(|c| c.trim_end() == name))
+}
+
+/// macOS: the outgoing firewalls installed (Little Snitch, LuLu), from their apps in
+/// /Applications. macOS's own firewall (System Settings → Network → Firewall) filters incoming
+/// connections only: it never stops MDM's own.
+#[cfg(target_os = "macos")]
+pub(crate) fn security_products() -> Vec<(String, bool)> {
+    [
+        ("/Applications/Little Snitch.app", "Little Snitch"),
+        ("/Applications/LuLu.app", "LuLu"),
+    ]
+    .into_iter()
+    .filter(|(app, _)| Path::new(app).exists())
+    .map(|(_, name)| (name.to_owned(), true))
+    .collect()
+}
+
 /// The connection as NetworkManager describes it (#2577, `crate::metered`): metered when its
 /// `Metered` says yes or guesses yes (a phone's hotspot, a mobile modem, a connection marked so),
 /// and the primary connection's name. None without NetworkManager (on the system bus within 5 s):
@@ -7576,4 +7672,15 @@ pub fn network_state() -> Option<crate::metered::NetState> {
         metered: matches!(metered, 1 | 3),
         network,
     })
+}
+
+/// Windows 7's missing `AddDllDirectory` (win32.rs): not needed here, nothing is missing.
+pub fn dll_directories_missing() -> bool {
+    false
+}
+
+/// win32.rs' `open_held`: opened to read. Nothing here keeps others from changing the file
+/// meanwhile, and nothing needs to: only Windows installs Microsoft's update from it.
+pub fn open_held(path: &std::path::Path) -> std::io::Result<std::fs::File> {
+    std::fs::File::open(path)
 }

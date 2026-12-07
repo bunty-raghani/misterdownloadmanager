@@ -90,6 +90,11 @@
 #, machine
 @plural	This import changes {n} setting. Check it, then choose Apply.|This import changes {n} settings. Check them, then choose Apply.	මෙම ආයාත කිරීමෙන් {n} සැකසුමක් වෙනස් වේ. එය පරීක්ෂා කර, පසුව 'යොදන්න' තෝරන්න.|මෙම ආයාත කිරීමෙන් සැකසුම් {n}ක් වෙනස් වේ. ඒවා පරීක්ෂා කර, පසුව 'යොදන්න' තෝරන්න.
 #. count in a dialog box
+#. the Turn off computer / Exit when done window: it waits until no download is still running or finishing (writing its file, being extracted…); {n} = how many are left
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	Waiting for {n} download to finish.|Waiting for {n} downloads to finish.	{n} බාගැනීමක් අවසන් වන තෙක් රැඳී සිටියි.|{n} බාගැනීම් අවසන් වන තෙක් රැඳී සිටියි.
+#. count in a dialog box
 #. under the first failed downloads in the summary of a group of downloads: {n} more failed (Show in list shows them all)
 #. {n} = a number (keep the braces as they are)
 #, machine
@@ -99,6 +104,11 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	and {n} other file|and {n} other files	සහ තවත් {n} ගොනුවක්|සහ තවත් ගොනු {n}ක්
+#. count in phonefiletree.rs
+#. the phone's torrent files: under a folder's name; {chosen} of its {n} files are chosen and {size} is the folder's size (as in: 312 of 2000 files · 4.1 GB)
+#. {n} = a number; {size} = a file size such as "4.2 MB" (keep the braces as they are)
+#, machine
+@plural	{chosen} of {n} file · {size}|{chosen} of {n} files · {size}	ගොනු {n} න් {chosen} ක් · {size}|ගොනු {n} න් {chosen} ක් · {size}
 #. count in a download's progress window
 #. a connection closed because the server allows only that many
 #. {host} = a server name such as "example.com"; {n} = a number (keep the braces as they are)
@@ -181,6 +191,16 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{n} file had the name of a file there already and was numbered|{n} files had the name of a file there already and were numbered	{n} ගොනුවකට දැනටමත් පවතින ගොනුවක නමක් තිබූ අතර අංකනය කරන ලදී|ගොනු {n}කට දැනටමත් පවතින ගොනුවක නමක් තිබූ අතර අංකනය කරන ලදී
+#. count in phonefiletree.rs
+#. the phone's torrent files: how many files the search and the kind filter show
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	{n} file matches|{n} files match	ගොනු {n} ක් ගැලපේ|ගොනු {n} ක් ගැලපේ
+#. count in phonefiletree.rs
+#. the phone's torrent files: the bar at the bottom; {n} files and {size} of {total} bytes are chosen to download (as in: 312 files · 4.2 GB of 38 GB chosen)
+#. {n} = a number; {size} = a file size such as "4.2 MB" (keep the braces as they are)
+#, machine
+@plural	{n} file · {size} of {total} chosen|{n} files · {size} of {total} chosen	ගොනු {n} ක් · {total} න් {size} ක් තෝරාගෙන ඇත|ගොනු {n} ක් · {total} න් {size} ක් තෝරාගෙන ඇත
 #. count in preview.rs
 #. {n} = a number (keep the braces as they are)
 #, machine
@@ -509,6 +529,14 @@
 #, machine
 	A queue downloads its files a few at a time, now or on a schedule. Add a download to one with Download later.	පෝලිමක් එහි ගොනු එකවර කිහිපයක්, දැන් හෝ කාලසටහනකට අනුව බාගනී. පසුව බාගන්න සමඟ බාගැනීමක් එකකට එක් කරන්න.
 #. text in crashui.rs
+#. crash report window, when the user chose to send crash reports automatically: what happens to this report
+#, machine
+	A report was saved. It goes to the developers by itself when you close this window, with your note if you write one. Nothing personal is sent.	වාර්තාවක් සුරකින ලදී. ඔබ මෙම කවුළුව වසන විට එය ඔබගේ සටහනක් ඇත්නම් එයද සමඟ ස්වයංක්‍රීයව සංවර්ධකයින් වෙත යැවේ. කිසිදු පුද්ගලික තොරතුරක් නොයැවේ.
+#. text in crashui.rs
+#. crash report window, when Send automatically and Send manually are offered: what the report is
+#, machine
+	A report was saved. Sending it to the developers helps them fix this; you can read everything it holds below first.	වාර්තාවක් සුරකින ලදී. එය සංවර්ධකයින් වෙත යැවීම මෙම ගැටලුව විසඳීමට උපකාරී වේ; එහි අඩංගු සියල්ල පළමුව ඔබට පහතින් කියවිය හැක.
+#. text in crashui.rs
 #. crash report window: what the report is and what Send does
 #, machine
 	A report was saved. Sending it to the developers on GitHub helps them fix this; you can read everything it holds below first. Nothing is sent by itself: Send opens the report form in your browser, filled in, for you to check and submit.	වාර්තාවක් සුරකින ලදී. GitHub හි සංවර්ධකයින් වෙත එය යැවීමෙන් මෙය නිවැරදි කිරීමට ඔවුන්ට උපකාරී වේ; එහි අඩංගු සියල්ල පහතින් ඔබට පළමුව කියවිය හැක. කිසිවක් ස්වයංක්‍රීයව නොයැවේ: යවන්න ක්ලික් කළ විට ඔබගේ බ්‍රවුසරයේ වාර්තා පෝරමය විවෘත වේ, ඔබට පරීක්ෂා කර ඉදිරිපත් කළ හැක.
@@ -529,6 +557,10 @@
 #. an error: a server on this computer redirected the download to the internet, which would not go through the chosen network adapter; {adapter} its name
 #, machine
 	a server on this computer sent the download elsewhere, which would not go through {adapter}	මෙම පරිගණකයේ සේවාදායකයක් බාගැනීම වෙනත් තැනකට යැවූ අතර, එය {adapter} හරහා නොයනු ඇත
+#. text in the Options window; text in phonesettings.rs
+#. Import settings: why the settings that run a program (the 7-Zip program, yt-dlp's own config) are not ticked when the review opens
+#, machine
+	A setting that runs a program is not ticked: tick it only if you trust where the file comes from.	වැඩසටහනක් ක්‍රියාත්මක කරන සැකසුමක් සලකුණු කර නැත: එය සලකුණු කළ යුත්තේ ගොනුව ලැබෙන මූලාශ්‍රය ඔබ විශ්වාස කරන්නේ නම් පමණි.
 #. message or event log entry in the main window
 #. tooltip on the disabled Rename box for a single-file torrent
 #, machine
@@ -865,6 +897,29 @@
 #. Options → Add an account: a note under the user name and password fields (Mega-Debrid bans the address for some minutes after a few wrong passwords)
 #, machine
 	After a few wrong passwords the service blocks this connection for some minutes.	වැරදි මුරපද කිහිපයක් ඇතුළත් කළ පසු, සේවාව මෙම සම්බන්ධතාව මිනිත්තු කිහිපයක් සඳහා අවහිර කරයි.
+#. text in a dialog box
+#. the Exit when done window, under "Waiting for 2 downloads to finish.": after they finish, MDM closes
+#, machine
+	After that, Mister Download Manager will exit.	ඉන්පසු, Mister Download Manager වෙතින් ඉවත් වනු ඇත.
+#. text in a dialog box
+#. the Turn off computer window, under "Waiting for 2 downloads to finish.": after they finish, a countdown of {n} seconds, then sleep
+#. {n} = a number (keep the braces as they are)
+#, machine
+	After that, the computer will go to sleep in {n} seconds.	ඉන්පසු, තත්පර {n}කින් පරිගණකය නිද්‍රා ප්‍රකාරයට යනු ඇත.
+#. text in a dialog box
+#. the Turn off computer window, under "Waiting for 2 downloads to finish.": after they finish, a countdown of {n} seconds, then hibernate
+#. {n} = a number (keep the braces as they are)
+#, machine
+	After that, the computer will hibernate in {n} seconds.	ඉන්පසු, තත්පර {n}කින් පරිගණකය හයිබර්නේට් වනු ඇත.
+#. text in a dialog box
+#. the Turn off computer window, under "Waiting for 2 downloads to finish.": after they finish, a countdown of {n} seconds, then shut down
+#. {n} = a number (keep the braces as they are)
+#, machine
+	After that, the computer will shut down in {n} seconds.	ඉන්පසු, තත්පර {n}කින් පරිගණකය වසා දමනු ඇත.
+#. text in a dialog box
+#. the Hang up modem when done window, under "Waiting for 2 downloads to finish.": after they finish, the dial-up connection is ended
+#, machine
+	After that, the dial-up connection will be ended.	ඉන්පසු, ඩයල්-අප් සබැඳුම අවසන් කෙරෙනු ඇත.
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -895,6 +950,10 @@
 #. the phone's Download a gallery: no limit on how many files
 #, machine
 	All of them	ඒ සියල්ල
+#. text in phonesettings.rs
+#. the phone's Import settings: a group's row (under its heading) that ticks all its changes
+#, machine
+	All of this group	මෙම කණ්ඩායමේ සියල්ල
 #. text in grabberphone.rs
 #. the phone's Link grabber: a package's row that ticks all its links
 #, machine
@@ -1082,6 +1141,11 @@
 #. Import settings: no smallest size: files of any size are taken over
 #, machine
 	Any size	ඕනෑම ප්‍රමාණයක්
+#. text in the Options window; text in phonesettings.rs
+#. button: Import settings: makes the changes ticked; {n} is how many are ticked, {total} how many the import has
+#. {n} = a number (keep the braces as they are)
+#, machine
+	Apply {n} of {total}	{total}න් {n}ක් යොදන්න
 #. button in the Options window; text in phonesettings.rs
 #, machine
 	Apply	යොදන්න
@@ -1183,6 +1247,10 @@
 #. the trailing ... means it is still going on: keep it
 #, machine
 	Asking...	විමසමින් පවතී...
+#. text in phonefiletree.rs
+#. the phone's torrent files: a filter chip that shows only sound files (songs)
+#, machine
+	Audio	ශ්‍රව්‍ය
 #. text in the Download video window
 #. the phone's Download video page: the choices that are the sound alone
 #, machine
@@ -1326,6 +1394,10 @@
 #. a country's name (where a download's server is)
 #, machine
 	Bosnia and Herzegovina	බොස්නියාව සහ හර්සගොවීනාව
+#. text in helpers.rs
+#. the first start's helpers window in MDM's Windows 7 version: yt-dlp's own builds no longer run on Windows 7, so MDM gets a yt-dlp built for Windows 7 (with QuickJS, the JavaScript runtime YouTube needs) and ffmpeg, and checks each file against the list of checked builds MDM publishes and signs (yt-dlp, ffmpeg and QuickJS are program names)
+#, machine
+	Both are open source. MDM gets ffmpeg and a yt-dlp built for Windows 7 (with QuickJS for YouTube) with its own downloader and checks each file against MDM's signed list before it runs. About 30 MB, once.	දෙකම විවෘත මූලාශ්‍ර වේ. MDM විසින් ffmpeg සහ Windows 7 සඳහා සාදන ලද yt-dlp (YouTube සඳහා QuickJS සමඟ) එහිම බාගැනීම් මෙවලමෙන් ලබා ගන්නා අතර, ධාවනය කිරීමට පෙර සෑම ගොනුවක්ම MDM හි අත්සන් කළ ලැයිස්තුව සමඟ පරීක්ෂා කරයි. එක් වරක් පමණක්, 30 MB පමණ වේ.
 #. text in helpers.rs
 #, machine
 	Both are open source. MDM gets them from their official releases with its own downloader and checks each file's signature before it runs. About 100 MB, once.	මේ දෙකම විවෘත මූලාශ්‍ර වේ. MDM ඒවායේ නිල නිකුතු වලින් තම බාගැනීම් මෙවලම මඟින් ලබා ගන්නා අතර ධාවනය කිරීමට පෙර එක් එක් ගොනුවේ අත්සන පරීක්ෂා කරයි. එක් වරක් පමණක්, 100 MB පමණ.
@@ -1594,6 +1666,10 @@
 #, machine
 	Checked, a click on MDM's icon shows what is downloading, with Pause and Cancel, and a double click opens the window; unchecked, a click shows or hides the window	සලකුණු කළ විට, MDM අයිකනය ක්ලික් කිරීමෙන් විරාම සහ අවලංගු කිරීම් සමඟ බාගැනීම් පෙන්වයි, සහ දෙවරක් ක්ලික් කිරීමෙන් කවුළුව විවෘත වේ; සලකුණු නොකළ විට, ක්ලික් කිරීමෙන් කවුළුව පෙන්වයි හෝ සඟවයි
 #. text in the Options window
+#. tooltip of "Send crash reports automatically": what is sent and what isn't, and what happens when unticked
+#, machine
+	Checked, a crash, freeze or internal error is reported to MDM's developers by itself: where in MDM's code it happened, and which MDM and system it ran on. Nothing personal. Unchecked, the crash report window offers to send each report from your browser	ලකුණු කළ විට, බිඳවැටීමක්, ඇණහිටීමක් හෝ අභ්‍යන්තර දෝෂයක් ස්වයංක්‍රීයව MDM හි සංවර්ධකයින් වෙත වාර්තා වේ: MDM කේතයේ එය සිදුවූ ස්ථානය සහ එය ධාවනය වූ MDM හා පද්ධතිය කුමක්ද යන්න. කිසිදු පුද්ගලික තොරතුරක් නැත. ලකුණු නොකළ විට, බිඳවැටීම් වාර්තා කවුළුව මඟින් ඔබගේ බ්‍රවුසරය හරහා එක් එක් වාර්තාව යැවීමට අවස්ථාව ලබාදේ
+#. text in the Options window
 #. tooltip of the close-setting: checked keeps MDM running when the window closes, in the notification area when available or else the taskbar; downloads continue; unchecked closing quits
 #, machine
 	Checked, closing the window keeps MDM running: it hides in the notification area when available, or minimizes to the taskbar otherwise, and downloads continue; unchecked, closing quits MDM	සලකුණු කළ විට, කවුළුව වැසීමෙන් MDM දිගටම ධාවනය වේ: පවතින විට එය දැනුම්දීම් ප්‍රදේශයේ සැඟවෙයි, නැතහොත් කාර්ය තීරුවට අවම කෙරේ, සහ බාගැනීම් අඛණ්ඩව සිදුවේ; ලකුණු නොකළ විට, වැසීමෙන් MDM වෙතින් ඉවත් වේ
@@ -1680,6 +1756,10 @@
 #. the Columns dialog: what it is for, above its list of the download list's columns
 #, machine
 	Choose columns to show	පෙන්විය යුතු තීරු තෝරන්න
+#. text in torrentphone.rs
+#. the phone's Add torrent: the row that opens the torrent's files, to choose which to download
+#, machine
+	Choose files	ගොනු තෝරන්න
 #. text in langpick.rs
 #, machine
 	Choose the language Mister Download Manager shows its windows in:	Mister Download Manager හි කවුළු පෙන්විය යුතු භාෂාව තෝරන්න:
@@ -2089,6 +2169,10 @@
 #. window title: an archive (zip, 7z, rar) that was downloaded is damaged
 #, machine
 	Damaged archive	හානි වූ සංරක්ෂිතය
+#. text in android/notices.rs
+#. a notification's title: a finished archive whose test found damaged files
+#, machine
+	Damaged download	හානි වූ බාගැනීමක්
 #. text in the download list (sizes, speeds, status)
 #. a download's status, whole (the Status cell's tip): its archive's test found it damaged; "Redownload" is the right-click command
 #, machine
@@ -2552,6 +2636,15 @@
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
 #, machine
 	Downloading Mesa's software renderer: {done} of {size}	Mesa හි මෘදුකාංග විදැහුම්කාරකය බාගනිමින්: {done} න් {size}
+#. text in winupdate.rs
+#. Windows 7: MDM is starting to download Microsoft's update; {kb} = its number
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Downloading Microsoft's {kb}...	Microsoft වෙතින් {kb} බාගනිමින් පවතී...
+#. text in winupdate.rs
+#. Windows 7: MDM is downloading Microsoft's update; {kb} = its number, {percent} = how far, a number
+#, machine
+	Downloading Microsoft's {kb}... {percent}%	Microsoft වෙතින් {kb} බාගනිමින් පවතී... {percent}%
 #. text in archtest.rs
 #. in a download's log: after its archive test found damaged files, only their bytes are downloaded again from the same server; {size} like "1.20 MB"
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
@@ -3134,6 +3227,10 @@
 #. Options → Archives → Link grabber, one line with two boxes: an FTP folder or a web server's folder listing ("Index of") given to Link grabber is read with its subfolders: {depth} is a number box (how many levels of subfolders, 3 at first; 0 is the folder's own files only), {types} a text box (file types such as ISO ZIP; empty for every type)
 #, machine
 	Folders: {depth} levels deep, types: {types}	ෆෝල්ඩර: මට්ටම් {depth}ක් ගැඹුරු, වර්ග: {types}
+#. text in crashui.rs
+#. crash report window: link that opens the GitHub issue the automatic report was filed as
+#, machine
+	Follow it on GitHub	GitHub හි එය අනුගමනය කරන්න
 #. text in phonesettings.rs
 #. the phone's Settings → Look: the theme that is light or dark as the phone is
 #, machine
@@ -3207,6 +3304,10 @@
 #. a promise in the helpers window: the helpers are free, official and checked
 #, machine
 	Free, official and checked	නොමිලේ, නිල සහ පරීක්ෂා කර ඇත
+#. text in helpers.rs
+#. a promise in the helpers window of MDM's Windows 7 version: the helpers are free, open source and checked
+#, machine
+	Free, open source and checked	නොමිලේ, විවෘත මූලාශ්‍ර සහ පරීක්ෂා කර ඇත
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -3670,6 +3771,10 @@
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	In the categories: the selected category's menu	ප්‍රවර්ග තුළ: තෝරාගත් ප්‍රවර්ගයේ මෙනුව
+#. text in settingsio.rs
+#. Import settings: an entry of a list setting (a tracker's address) that the list has, shown by its name alone
+#, machine
+	In the list	ලැයිස්තුවේ ඇත
 #. text in the Options window
 #. Options → Accounts: the account's sign-in is in the system's keyring (Linux), which is locked now; MDM never unlocks it
 #, machine
@@ -3719,6 +3824,10 @@
 #. in the "7-Zip needed" window, under why
 #, machine
 	Install 7-Zip (free), then right-click the download and choose Extract.	7-Zip (නොමිලේ) ස්ථාපනය කරන්න, ඉන්පසු බාගැනීම මත දකුණු-ක්ලික් කර උපුටා ගන්න තෝරන්න.
+#. text in winupdate.rs
+#. the title of the confirmation before MDM installs Microsoft's update on Windows 7
+#, machine
+	Install a Windows update	Windows යාවත්කාලීනයක් ස්ථාපනය කරන්න
 #. text in helpers.rs; text in the Download video window
 #. button: download and install the ffmpeg program
 #, machine
@@ -3735,6 +3844,10 @@
 #. button in Download video: download and install Node.js, the JavaScript runtime YouTube needs (Node.js is a program's name)
 #, machine
 	Install Node.js	Node.js ස්ථාපනය කරන්න
+#. text in winupdate.rs
+#. button where MDM's Windows 7 version offers yt-dlp and Windows lacks the update it needs: download Microsoft's update and install it (asks first)
+#, machine
+	Install the Windows update	Windows යාවත්කාලීනය ස්ථාපනය කරන්න
 #. text in unix.rs
 #. Linux, after a missing library's name, on a distribution MDM doesn't know
 #, machine
@@ -3775,6 +3888,10 @@
 #. text in a dialog box
 #, machine
 	Invalid address	වලංගු නොවන ලිපිනයකි
+#. text in phonefiletree.rs
+#. the phone's torrent files: a button that chooses the files not chosen and leaves out the chosen ones
+#, machine
+	Invert	ප්‍රතිලෝම කරන්න
 #. text in the Options window
 #. Options → DNS over HTTPS: label before the server's IP addresses, which may be left empty
 #, machine
@@ -4085,6 +4202,10 @@
 #, machine
 	Last file:	අවසන් ගොනුව:
 #. text in the Options window
+#. Options → General, after "Send crash reports automatically": a link to the GitHub issue the last automatic crash report was filed as; {number} is the issue's number
+#, machine
+	Last report: #{number}	අවසන් වාර්තාව: #{number}
+#. text in the Options window
 #. column title: when the device last reached MDM
 #, machine
 	Last seen	අවසන් වරට දුටුවේ
@@ -4104,6 +4225,10 @@
 #. text in the Options window
 #, machine
 	Launch Mister Download Manager on startup	ආරම්භයේදී Mister Download Manager අරඹන්න
+#. text in phonefiletree.rs
+#. the phone's torrent files: a button that leaves out every file the search and the kind filter show
+#, machine
+	Leave these out	මේවා බැහැර කරන්න
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -4577,6 +4702,27 @@
 #. error installing Mesa's software renderer: the list of builds MDM accepts doesn't carry MDM's own signature
 #, machine
 	MDM's list of checked software renderers isn't signed by MDM's key, so nothing was installed	MDM හි පරීක්ෂා කරන ලද මෘදුකාංග විදැහුම්කරණ ලැයිස්තුව MDM හි යතුරෙන් අත්සන් කර නොමැති බැවින් කිසිවක් ස්ථාපනය කර නොමැත
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts couldn't be read; {detail} = the technical detail, in English
+#, machine
+	MDM's list of checked yt-dlp builds can't be read ({detail})	පරීක්ෂා කළ yt-dlp බිල්ඩ් ලැයිස්තුව MDM හට කියවිය නොහැක ({detail})
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: MDM installs only the Windows 7 builds named in a list it publishes, signed with its key, and that list couldn't be downloaded; {error} = why
+#. {error} = an error message (keep the braces as they are)
+#, machine
+	MDM's list of checked yt-dlp builds could not be downloaded: {error}	MDM හි පරීක්ෂා කරන ලද yt-dlp නිර්මාණ ලැයිස්තුව බාගත කිරීමට නොහැකි විය: {error}
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts has none for this computer's processor
+#, machine
+	MDM's list of checked yt-dlp builds has none for this computer	MDM හි පරීක්ෂා කරන ලද yt-dlp නිර්මාණ ලැයිස්තුවේ මෙම පරිගණකයට ගැළපෙන එකක් නොමැත
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts is older than one this copy of MDM already used (it never goes back to an older list)
+#, machine
+	MDM's list of checked yt-dlp builds is older than one already used, so yt-dlp wasn't installed	MDM හි පරීක්ෂා කරන ලද yt-dlp නිර්මාණ ලැයිස්තුව දැනටමත් භාවිත කළ එකකට වඩා පැරණි බැවින් yt-dlp ස්ථාපනය නොවිණි
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts doesn't carry MDM's own signature
+#, machine
+	MDM's list of checked yt-dlp builds isn't signed by MDM's key, so yt-dlp wasn't installed	MDM හි පරීක්ෂා කරන ලද yt-dlp නිර්මාණ ලැයිස්තුව MDM හි යතුරෙන් අත්සන් කර නොමැති බැවින් yt-dlp ස්ථාපනය නොවිණි
 #. text in phoneoptions.rs
 #. the phone's Settings → Connection: no User-Agent of the user's own is set (MDM's own is sent)
 #, machine
@@ -4928,6 +5074,10 @@
 #. Link grabber, a link's status: a Google Drive folder that isn't shared with everyone needs the browser's Google sign-in. The sentence is the cell's hover tip
 #, machine
 	Needs a sign-in	පිවිසීමක් අවශ්‍යයි
+#. text in winupdate.rs
+#. Helpers, yt-dlp's row on Windows 7 (one line): yt-dlp can't start without a Windows update this computer lacks; {kb} = its number (KB3063858)
+#, machine
+	Needs Microsoft's update {kb} first	පළමුව Microsoft හි {kb} යාවත්කාලීනය අවශ්‍යයි
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -5097,6 +5247,10 @@
 #. tooltip on the Scheduler's weekdays when none is ticked
 #, machine
 	No day is ticked: the queue will not start	කිසිදු දිනයක් තෝරා නොමැත: පෝලිම ආරම්භ නොවනු ඇත
+#. text in a dialog box
+#. the Turn off computer window, once every download running has finished (or failed, or was stopped): the countdown follows
+#, machine
+	No download is running any more.	තවදුරටත් කිසිදු බාගැනීමක් ක්‍රියාත්මක නොවේ.
 #. message or event log entry in the main window
 #, machine
 	No download links were found in the clipboard. Copy a text with http, https, ftp or magnet links in it, and try again.	ක්ලිප්බෝඩයේ බාගැනීම් සබැඳි හමු නොවීය. http, https, ftp හෝ magnet සබැඳි අඩංගු පෙළක් පිටපත් කර නැවත උත්සාහ කරන්න.
@@ -5148,6 +5302,10 @@
 #. Scheduler → Files in the queue: the title in the empty list
 #, machine
 	No files in this queue	මෙම පෝලිමේ ගොනු නැත
+#. text in phonefiletree.rs
+#. the phone's torrent files: the search and the kind filter show no file
+#, machine
+	No files match	කිසිදු ගොනුවක් නොගැලපේ
 #. text in a dialog box
 #, machine
 	No folders yet	තවමත් ෆෝල්ඩර නොමැත
@@ -5348,6 +5506,10 @@
 #. value in a column's filter list in the download list
 #, machine
 	Not in a queue	පෝලිමක නොවේ
+#. text in settingsio.rs
+#. Import settings: an entry of a list setting (a site rule, a tracker, a category) that the list doesn't have (before the import, or after it)
+#, machine
+	Not in the list	ලැයිස්තුවේ නැත
 #. text in helpersphone.rs
 #. the phone's Helpers: a helper isn't on the phone
 #, machine
@@ -5581,6 +5743,10 @@
 #. text in the Options window
 #, machine
 	One address per line; * stands for any text: example.com/private/*	පේළියකට එක් ලිපිනයක්; ඕනෑම පෙළක් සඳහා * යෙදේ: example.com/private/*
+#. text in phonefiletree.rs
+#. the phone's torrent files: said when an action would leave no file chosen; a torrent already added downloads one file at least; {file} is the file kept
+#, machine
+	One file stays chosen: {file}	එක් ගොනුවක් තෝරාගෙන පවතී: {file}
 #. text in settingsnames.rs
 #, machine
 	One folder for every download	සෑම බාගැනීමක් සඳහාම එක් ෆෝල්ඩරයක්
@@ -5975,6 +6141,10 @@
 #. text in settingsnames.rs
 #, machine
 	Phone: delete the finished files too	දුරකථනය: අවසන් වූ ගොනු ද මකා දමන්න
+#. text in phonefiletree.rs
+#. the phone's torrent files: a filter chip that shows only picture files (photos, covers)
+#, machine
+	Pictures	පින්තූර
 #. text in a download's progress window
 #. tab title: the parts the torrent is made of
 #, machine
@@ -6224,6 +6394,10 @@
 #. choice in Download video's Part: cut where the video has a keyframe, the streams copied as they are (fast; it may start a little before From)
 #, machine
 	Quick cut, at keyframes	ප්‍රධාන රාමු වලදී ඉක්මන් කැපීම
+#. text in helpers.rs
+#. Helpers, Windows 7: no JavaScript runtime yet; MDM's yt-dlp for Windows 7 brings QuickJS (a program's name) with it
+#, machine
+	QuickJS comes with MDM's yt-dlp for Windows 7	Windows 7 සඳහා වන MDM හි yt-dlp සමඟ QuickJS පැමිණේ
 #. text in the Options window
 #. Options → Sites Logins → Cookies for video sites: a note under the choices
 #, machine
@@ -6407,6 +6581,10 @@
 #. the phone's Help page: under Report a problem
 #, machine
 	Report a problem	ගැටලුවක් වාර්තා කරන්න
+#. text in crashui.rs
+#. crash report window: the automatic report was filed on GitHub as this issue; {number} is the issue's number
+#, machine
+	Reported: #{number}.	වාර්තා කර ඇත: #{number}.
 #. text in a download's Properties window
 #. a download's Connection settings on a phone: the title of the form of one request header
 #, machine
@@ -6661,6 +6839,10 @@
 #. the phone's browser's settings: the search engine
 #, machine
 	Search engine	සෙවුම් යන්ත්‍රය
+#. text in phonefiletree.rs
+#. the phone's torrent files: the hint in the search box over the list of files
+#, machine
+	Search files	ගොනු සොයන්න
 #. text in phonebrowser.rs
 #. the phone's browser: the address bar's hint
 #, machine
@@ -6679,6 +6861,14 @@
 #. window title when a server's HTTPS certificate is refused
 #, machine
 	Security Alert	ආරක්ෂක අනතුරු ඇඟවීම
+#. text in crashui.rs
+#. crash report window link: back from what an automatic report sends to the whole report
+#, machine
+	See the report	වාර්තාව බලන්න
+#. text in crashui.rs
+#. crash report window link: shows exactly the data an automatic crash report sends
+#, machine
+	See what's sent	යවන දෑ බලන්න
 #. text in preview.rs
 #. the preview pane when no download is selected, under its title
 #, machine
@@ -6715,15 +6905,35 @@
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Select the previous / next download	පෙර / ඊළඟ බාගැනීම තෝරන්න
+#. text in phonefiletree.rs
+#. the phone's torrent files: a button that chooses every file the search and the kind filter show
+#, machine
+	Select these	මේවා තෝරන්න
 #. text in the Add torrent window; text in torrentphone.rs
 #. the files chosen: {files} = "3 files", {size} = their total size
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
 #, machine
 	Selected: {files}, {size}	තෝරාගත් ප්‍රමාණය: {files}, {size}
+#. text in crashui.rs
+#. crash report window button: send this report to the developers now, and every report after it by itself (changed in Options → General)
+#, machine
+	Send automatically	ස්වයංක්‍රීයව යවන්න
+#. text in crashui.rs
+#. crash report window, under the note box, when Send automatically is offered: what an automatic report holds
+#, machine
+	Send automatically sends where in MDM's code this happened and which MDM and system it ran on, and your note privately. Nothing personal.	ස්වයංක්‍රීයව යැවීම මඟින් මෙය සිදු වූ MDM කේතයේ ස්ථානය, එය ධාවනය වූ MDM සහ පද්ධති අනුවාදය, සහ ඔබේ සටහන පුද්ගලිකව යවනු ලැබේ. පුද්ගලික තොරතුරු කිසිවක් නැත.
+#. text in the Options window
+#. checkbox: MDM sends its crash, freeze and internal error reports to its developers by itself (the user agreed); unticked, the crash report window offers to send each one from the browser
+#, machine
+	Send crash reports automatically	ක්‍රෑෂ් වාර්තා ස්වයංක්‍රීයව යවන්න
 #. text in the Options window
 #. Options → Remote → Send to devices: what the window does; "Remote" and "Pair a device" are MDM's page and button on the other device
 #, machine
 	Send downloads to a phone or another computer with MDM on this network. On it, turn on Remote and click Pair a device, then type its code here.	මෙම ජාලයේ MDM සමඟ දුරකථනයකට හෝ වෙනත් පරිගණකයකට බාගැනීම් යවන්න. එහි, දුරස්ථ පාලනය ක්‍රියාත්මක කර උපාංගයක් යුගල කරන්න ක්ලික් කරන්න, ඉන්පසු එහි කේතය මෙහි ටයිප් කරන්න.
+#. text in crashui.rs
+#. crash report window button: send this report yourself, from your browser (GitHub's crash report form, or the issue already filed), as before automatic reports
+#, machine
+	Send manually	හස්තීයව යවන්න
 #. text in crashui.rs; text in phonesystem.rs
 #. crash report window button: open GitHub's crash report form filled in
 #, machine
@@ -6753,6 +6963,10 @@
 #. Options → Accounts: checkbox: magnet links and .torrent files go to the first account's service, which downloads them; MDM then downloads the files from it (no connections to peers)
 #, machine
 	Send torrents and magnet links to the first account instead of to peers	සහයකයන් (peers) වෙනුවට torrent සහ magnet සබැඳුම් පළමු ගිණුම වෙත යවන්න
+#. text in crashui.rs
+#. crash report window: the automatic report is on its way to the developers
+#, machine
+	Sending the report…	වාර්තාව යවමින් පවතී…
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -6765,6 +6979,9 @@
 #. item in the Categories tree in phonetorrent.rs
 #, machine
 	sent	යවන ලදි
+#. text in crashui.rs
+#, machine
+	Sent: the developers have it. Thank you.	යවන ලදී: සංවර්ධකයන් වෙත ලැබුණි. ඔබට ස්තුතියි.
 #. text in the Scheduler window
 #, machine
 	September	සැප්තැම්බර්
@@ -7652,6 +7869,10 @@
 #. a country's name (where a download's server is)
 #, machine
 	Tanzania	ටැන්සානියාව
+#. text in android/notices.rs
+#. a failed download's notification: a tap opens the app, where Retry is
+#, machine
+	Tap to open it and try again	එය විවෘත කර නැවත උත්සාහ කිරීමට තට්ටු කරන්න
 #. text in phoneoptions.rs
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 #, machine
@@ -7881,6 +8102,9 @@
 #. files kept appearing while the user was confirming a torrent start; stop rather than repeat questions indefinitely
 #, machine
 	The destination keeps changing. Stop changes to its files and try starting the torrent again.	ගමනාන්තය වෙනස් වෙමින් පවතී. එහි ගොනු වලට වෙනස්කම් නතර කර ටොරන්ට් එක නැවත ආරම්භ කිරීමට උත්සාහ කරන්න.
+#. text in crashui.rs
+#, machine
+	The developers' server couldn't be reached: the report waits, and is sent at a later start.	සංවර්ධකයන්ගේ සේවාදායකය වෙත සම්බන්ධ විය නොහැක: වාර්තාව රැඳී ඇති අතර, පසුව ආරම්භ කිරීමකදී යවනු ලැබේ.
 #. text in the Add torrent window
 #. a magnet link's lookup, after 30 seconds: the DHT got no answer from anyone
 #, machine
@@ -7929,6 +8153,10 @@
 #. error installing Mesa's software renderer: a file downloaded isn't the one named in the list of builds MDM accepts (its checksum differs), so it was thrown away
 #, machine
 	the downloaded software renderer isn't the build MDM's list of checked builds names, so it wasn't installed	බාගත කළ මෘදුකාංග විදැහුම්කරණය MDM හි පරීක්ෂා කරන ලද ගොඩනැගීම් ලැයිස්තුවේ නම් කර ඇති ගොඩනැගීම නොවන බැවින් එය ස්ථාපනය කර නොමැත
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: a file downloaded isn't the one named in the list of builds MDM accepts (its checksum differs), so it was thrown away
+#, machine
+	the downloaded yt-dlp isn't the build MDM's list of checked builds names, so it wasn't installed	බාගත් yt-dlp යනු MDM හි පරීක්ෂා කළ නිර්මාණ ලැයිස්තුවේ ඇති එකක් නොවන බැවින් එය ස්ථාපනය නොකෙරිණි
 #. message or event log entry in the main window
 #. in the empty download list, under its title
 #, machine
@@ -8587,6 +8815,13 @@
 #. a download's Connection settings → Proxy: the proxy typed in the box beside
 #, machine
 	This proxy:	මෙම ප්‍රොක්සිය:
+#. text in crashui.rs
+#. crash report window: the crash relay didn't take the automatic report; the browser's way (Send on GitHub) is offered instead
+#, machine
+	This report couldn't be sent automatically: Send on GitHub sends it from your browser.	මෙම වාර්තාව ස්වයංක්‍රීයව යැවීමට නොහැකි විය: GitHub හි යවන්න මඟින් ඔබේ බ්‍රවුසරයෙන් එය යවනු ලැබේ.
+#. text in crashui.rs
+#, machine
+	This report is sent automatically when you close this window.	ඔබ මෙම කවුළුව වසා දැමූ විට මෙම වාර්තාව ස්වයංක්‍රීයව යවනු ලැබේ.
 #. text in phonesystem.rs
 #. why a download failed (phone): the server can't resume it; Retry downloads it again from the start
 #, machine
@@ -9515,6 +9750,10 @@
 #. Options → Archives: a label before the list of where extracted files go
 #, machine
 	What an archive holds goes:	සංරක්ෂිතයක අඩංගු දෑ සුරකින ස්ථානය:
+#. text in crashui.rs
+#. crash report window: label above the exact data an automatic report sends (See what's sent)
+#, machine
+	What is sent automatically, exactly	ස්වයංක්‍රීයව යවනු ලබන නිශ්චිත දත්ත
 #. text in batchphone.rs
 #. the phone's Batch download: the heading over what the * in the address becomes
 #, machine
@@ -9592,10 +9831,18 @@
 #. Options → Accounts: Windows Credential Manager didn't answer, so the sign-ins stay in MDM's settings, encrypted so that only this Windows account can read them
 #, machine
 	Windows Credential Manager didn't answer, so sign-ins and passwords are kept in MDM's settings, encrypted for your Windows account.	Windows Credential Manager ප්‍රතිචාර නොදැක්වූ බැවින්, පුරනය වීම් සහ මුරපද ඔබගේ Windows ගිණුම සඳහා සංකේතනය කර MDM සැකසීම් තුළ තබා ඇත.
+#. text in winupdate.rs
+#. Windows 7: Windows' own installer is installing the update (its window and the administrator prompt are Windows'); {kb} = its number
+#, machine
+	Windows is installing {kb}: follow its window.	Windows {kb} ස්ථාපනය කරමින් පවතී: එහි කවුළුවේ උපදෙස් අනුගමනය කරන්න.
 #. text in a dialog box
 #. why the computer could not be put to sleep (fills {error})
 #, machine
 	Windows refused	Windows ප්‍රතික්ෂේප කළේය
+#. text in winupdate.rs
+#. Windows 7: Windows' installer says the update doesn't apply to this computer
+#, machine
+	Windows says {kb} isn't for this computer, so it wasn't installed.	Windows පවසන්නේ {kb} මෙම පරිගණකය සඳහා නොවන බවයි, එබැවින් එය ස්ථාපනය නොකෙරිණි.
 #. message or event log entry in the main window
 #. after ticking "Open magnet links and .torrent files with Mister Download Manager", when Windows' Default apps keeps another app; {apps}: their names. "MAGNET" as Windows' Default apps lists it
 #, machine
@@ -9717,6 +9964,10 @@
 #. a download's error: the signed-in Google account may not download this Drive file
 #, machine
 	your Google account has no access to this file, or its owner turned off downloading	මෙම ගොනුවට ඔබගේ Google ගිණුමට ප්‍රවේශය නොමැත, නැතහොත් එහි හිමිකරු බාගැනීම අක්‍රිය කර ඇත
+#. text in crashui.rs
+#. crash report window, under the note box when reports are sent automatically: the note isn't public
+#, machine
+	Your note stays private: only MDM's developer reads it, it is never posted on GitHub.	ඔබේ සටහන පුද්ගලිකව පවතී: එය කියවන්නේ MDM හි සංවර්ධකයා පමණි, එය කිසි විටෙක GitHub හි පළ නොකෙරේ.
 #. text in helpers.rs
 #. Video helpers: the person's own gallery-dl is too old and not used; {version} = its version, {oldest} = the oldest MDM can use
 #. {version} = a version number (keep the braces as they are)
@@ -9793,6 +10044,15 @@
 #. message or event log entry in the main window
 #, machine
 	yt-dlp is not installed (Tasks → Download video from a page installs it)	yt-dlp ස්ථාපනය කර නොමැත (කාර්යයන් → පිටුවකින් වීඩියෝවක් බාගන්න මඟින් එය ස්ථාපනය කෙරේ)
+#. text in winupdate.rs
+#. Windows 7: yt-dlp can't start without a Windows update this computer lacks; {kb} = its number (KB3063858)
+#, machine
+	yt-dlp needs a Windows update first: Microsoft's {kb}, which this Windows 7 doesn't have yet.	yt-dlp සඳහා පළමුව Windows යාවත්කාලීනයක් අවශ්‍ය වේ: මෙම Windows 7 හි තවමත් නොමැති Microsoft හි {kb}.
+#. text in winupdate.rs
+#. the confirmation before MDM installs Microsoft's update on Windows 7; {kb} = its number (KB3063858)
+#. \\n starts a new line: break lines where they fit the translation
+#, machine
+	yt-dlp needs Microsoft's update {kb} for Windows 7. MDM downloads it from Microsoft, checks it, and opens Windows' own installer for it. Windows asks for administrator rights, and may need to restart the computer afterwards.\n\nInstall it?	Windows 7 සඳහා yt-dlp වෙත Microsoft හි {kb} යාවත්කාලීනය අවශ්‍ය වේ. MDM එය Microsoft වෙතින් බාගෙන, පරීක්ෂා කර, ඒ සඳහා Windows හි ස්ථාපකය විවෘත කරයි. Windows පරිපාලක හිමිකම් ඉල්ලා සිටින අතර, පසුව පරිගණකය ප්‍රතිපණගැන්වීමට අවශ්‍ය විය හැක.\n\nඑය ස්ථාපනය කරන්නද?
 #. text in the Options window
 #. Options → Sites Logins → Cookies for video sites: the tooltip of its choices
 #, machine
@@ -10021,6 +10281,23 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 	{i} of {n}	{n} න් {i}
+#. text in winupdate.rs
+#. Windows 7: the update is installed, and Windows must restart before yt-dlp can start
+#, machine
+	{kb} is installed: restart the computer, then yt-dlp works.	{kb} ස්ථාපනය කරන ලදී: පරිගණකය ප්‍රතිපණගන්වන්න, එවිට yt-dlp ක්‍රියා කරයි.
+#. text in winupdate.rs
+#. Windows 7: the update is installed and yt-dlp can start
+#, machine
+	{kb} is installed: yt-dlp works now.	{kb} ස්ථාපනය කරන ලදී: yt-dlp දැන් ක්‍රියා කරයි.
+#. text in winupdate.rs
+#. Windows 7: the person said No to Windows' administrator prompt or to the installer; nothing was installed
+#, machine
+	{kb} wasn't installed: Windows' prompt was answered No.	{kb} ස්ථාපනය නොකෙරිණි: Windows විමසුමට නැත ලෙස පිළිතුරු දුනි.
+#. text in winupdate.rs
+#. Windows 7: the update couldn't be downloaded or installed; {error} = why
+#. {error} = an error message (keep the braces as they are)
+#, machine
+	{kb} wasn't installed: {error}	{kb} ස්ථාපනය නොකෙරිණි: {error}
 #. text in the Download video window
 #. in Download video's Sound list: a language's sound track that describes the picture for people who can't see it; {language} is the language's name
 #, machine

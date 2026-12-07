@@ -90,6 +90,11 @@
 #, machine
 @plural	This import changes {n} setting. Check it, then choose Apply.|This import changes {n} settings. Check them, then choose Apply.	ह्या आयातान {n} सेटिंग बदलता. ती तपासात, मागीर 'लागू करात' निवडाात.|ह्या आयातान {n} सेटिंग्स बदलतात. तीं तपासात, मागीर 'लागू करात' निवडाात.
 #. count in a dialog box
+#. the Turn off computer / Exit when done window: it waits until no download is still running or finishing (writing its file, being extracted…); {n} = how many are left
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	Waiting for {n} download to finish.|Waiting for {n} downloads to finish.	{n} डाउनलोड पुराय जावपाची वाट पळयता.|{n} डाउनलोड पुराय जावपाची वाट पळयता.
+#. count in a dialog box
 #. under the first failed downloads in the summary of a group of downloads: {n} more failed (Show in list shows them all)
 #. {n} = a number (keep the braces as they are)
 #, machine
@@ -99,6 +104,11 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	and {n} other file|and {n} other files	आनी {n} हेर फायल|आनी {n} हेर फायली
+#. count in phonefiletree.rs
+#. the phone's torrent files: under a folder's name; {chosen} of its {n} files are chosen and {size} is the folder's size (as in: 312 of 2000 files · 4.1 GB)
+#. {n} = a number; {size} = a file size such as "4.2 MB" (keep the braces as they are)
+#, machine
+@plural	{chosen} of {n} file · {size}|{chosen} of {n} files · {size}	{n} फायलींपैकी {chosen} फायल · {size}|{n} फायलींपैकी {chosen} फायली · {size}
 #. count in a download's progress window
 #. a connection closed because the server allows only that many
 #. {host} = a server name such as "example.com"; {n} = a number (keep the braces as they are)
@@ -181,6 +191,16 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{n} file had the name of a file there already and was numbered|{n} files had the name of a file there already and were numbered	{n} फायलीक पयलींच थंय आशिल्ल्या फायलीचें नांव आशिल्लें आनी ताका क्रमांक दिलो|{n} फायलींक पयलींच थंय आशिल्ल्या फायलींचें नांव आशिल्लें आनी तांकां क्रमांक दिलो
+#. count in phonefiletree.rs
+#. the phone's torrent files: how many files the search and the kind filter show
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	{n} file matches|{n} files match	{n} फायल जुळता|{n} फायली जुळतात
+#. count in phonefiletree.rs
+#. the phone's torrent files: the bar at the bottom; {n} files and {size} of {total} bytes are chosen to download (as in: 312 files · 4.2 GB of 38 GB chosen)
+#. {n} = a number; {size} = a file size such as "4.2 MB" (keep the braces as they are)
+#, machine
+@plural	{n} file · {size} of {total} chosen|{n} files · {size} of {total} chosen	{n} फायल · {total} तंतली {size} निवडल्या|{n} फायली · {total} तंतली {size} निवडल्या
 #. count in preview.rs
 #. {n} = a number (keep the braces as they are)
 #, machine
@@ -499,6 +519,14 @@
 #, machine
 	A queue downloads its files a few at a time, now or on a schedule. Add a download to one with Download later.	एक रांक तिच्यो फायली थोड्यो थोड्यो, आतां वा वेळापत्रका प्रमाण डाउनलोड करता. ‘मागीर डाउनलोड करात’ वापरून डाउनलोड रांकेत घालात.
 #. text in crashui.rs
+#. crash report window, when the user chose to send crash reports automatically: what happens to this report
+#, machine
+	A report was saved. It goes to the developers by itself when you close this window, with your note if you write one. Nothing personal is sent.	एक अहवाल साठयला. ही विंडो बंद केल्यार तो आपशींच डेव्हलपर्स कडेन वतलो, तुमी नोंद बरयल्यार ती लेगीत वतली. कसलीच खाजगी म्हायती धाडची ना.
+#. text in crashui.rs
+#. crash report window, when Send automatically and Send manually are offered: what the report is
+#, machine
+	A report was saved. Sending it to the developers helps them fix this; you can read everything it holds below first.	एक अहवाल साठयला. तो डेव्हलपर्स कडेन धाडल्यार ही अडचण सोडोवपाक मदत जातली; तुमी सकयल पयलीं तातूंतलें सगळें वाचूंक शकतात.
+#. text in crashui.rs
 #. crash report window: what the report is and what Send does
 #, machine
 	A report was saved. Sending it to the developers on GitHub helps them fix this; you can read everything it holds below first. Nothing is sent by itself: Send opens the report form in your browser, filled in, for you to check and submit.	एक अहवाल सांबाळ्ळो. तो GitHub चेर विकसकांक धाडल्यार तांकां हें दुरुस्त करपाक मदत जाता; तुमी पयलीं सकयल आशिल्लें सगळें वाचूंक शकतात. कांयच आपोआप धाडना: धाडचें तुमच्या ब्राउझरांत अहवाल फॉर्म उगडटा, भरिल्लो आसता, तो तपासपाक आनी सादर करपाक.
@@ -519,6 +547,10 @@
 #. an error: a server on this computer redirected the download to the internet, which would not go through the chosen network adapter; {adapter} its name
 #, machine
 	a server on this computer sent the download elsewhere, which would not go through {adapter}	ह्या संगणकाचेर आशिल्ल्या सर्व्हरान डाउनलोड दुसरीकडेन धाडलें, जें {adapter} वरवीं वचचें ना
+#. text in the Options window; text in phonesettings.rs
+#. Import settings: why the settings that run a program (the 7-Zip program, yt-dlp's own config) are not ticked when the review opens
+#, machine
+	A setting that runs a program is not ticked: tick it only if you trust where the file comes from.	प्रोग्रॅम चालू करपी सेटिंग टीक केल्ली ना: फायल खंयच्यान आयल्या हाचेर विस्वास आसल्यारच ती टीक करात.
 #. message or event log entry in the main window
 #. tooltip on the disabled Rename box for a single-file torrent
 #, machine
@@ -859,6 +891,29 @@
 #. Options → Add an account: a note under the user name and password fields (Mega-Debrid bans the address for some minutes after a few wrong passwords)
 #, machine
 	After a few wrong passwords the service blocks this connection for some minutes.	कांय चुकीच्या पासवर्ड उपरांत सेवा कांय मिनटां खातीर हें कनेक्शन ब्लॉक करता.
+#. text in a dialog box
+#. the Exit when done window, under "Waiting for 2 downloads to finish.": after they finish, MDM closes
+#, machine
+	After that, Mister Download Manager will exit.	ते उपरांत, Mister Download Manager बंद जातलें.
+#. text in a dialog box
+#. the Turn off computer window, under "Waiting for 2 downloads to finish.": after they finish, a countdown of {n} seconds, then sleep
+#. {n} = a number (keep the braces as they are)
+#, machine
+	After that, the computer will go to sleep in {n} seconds.	ते उपरांत, संगणक {n} सेकंदांनी स्लीप मोडात वतलो.
+#. text in a dialog box
+#. the Turn off computer window, under "Waiting for 2 downloads to finish.": after they finish, a countdown of {n} seconds, then hibernate
+#. {n} = a number (keep the braces as they are)
+#, machine
+	After that, the computer will hibernate in {n} seconds.	ते उपरांत, संगणक {n} सेकंदांनी हायबरनेट जातलो.
+#. text in a dialog box
+#. the Turn off computer window, under "Waiting for 2 downloads to finish.": after they finish, a countdown of {n} seconds, then shut down
+#. {n} = a number (keep the braces as they are)
+#, machine
+	After that, the computer will shut down in {n} seconds.	ते उपरांत, संगणक {n} सेकंदांनी बंद जातलो.
+#. text in a dialog box
+#. the Hang up modem when done window, under "Waiting for 2 downloads to finish.": after they finish, the dial-up connection is ended
+#, machine
+	After that, the dial-up connection will be ended.	ते उपरांत, डायल-अप जोडणी बंद जातली.
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -889,6 +944,10 @@
 #. the phone's Download a gallery: no limit on how many files
 #, machine
 	All of them	सगळीं
+#. text in phonesettings.rs
+#. the phone's Import settings: a group's row (under its heading) that ticks all its changes
+#, machine
+	All of this group	ह्या गटांतलें सगळें
 #. text in grabberphone.rs
 #. the phone's Link grabber: a package's row that ticks all its links
 #, machine
@@ -1076,6 +1135,11 @@
 #. Import settings: no smallest size: files of any size are taken over
 #, machine
 	Any size	खंयचोय आकार
+#. text in the Options window; text in phonesettings.rs
+#. button: Import settings: makes the changes ticked; {n} is how many are ticked, {total} how many the import has
+#. {n} = a number (keep the braces as they are)
+#, machine
+	Apply {n} of {total}	{total} तलीं {n} लागू करात
 #. button in the Options window; text in phonesettings.rs
 #, machine
 	Apply	लागू करात
@@ -1168,6 +1232,10 @@
 #. the trailing ... means it is still going on: keep it
 #, machine
 	Asking...	विचारता...
+#. text in phonefiletree.rs
+#. the phone's torrent files: a filter chip that shows only sound files (songs)
+#, machine
+	Audio	ऑडिओ
 #. text in the Download video window
 #. the phone's Download video page: the choices that are the sound alone
 #, machine
@@ -1311,6 +1379,10 @@
 #. a country's name (where a download's server is)
 #, machine
 	Bosnia and Herzegovina	बॉस्निया आनी हर्जेगोविना
+#. text in helpers.rs
+#. the first start's helpers window in MDM's Windows 7 version: yt-dlp's own builds no longer run on Windows 7, so MDM gets a yt-dlp built for Windows 7 (with QuickJS, the JavaScript runtime YouTube needs) and ffmpeg, and checks each file against the list of checked builds MDM publishes and signs (yt-dlp, ffmpeg and QuickJS are program names)
+#, machine
+	Both are open source. MDM gets ffmpeg and a yt-dlp built for Windows 7 (with QuickJS for YouTube) with its own downloader and checks each file against MDM's signed list before it runs. About 30 MB, once.	दोनीय ओपन सोर्स आसात. MDM स्वतःच्या डाउनलोडरान Windows 7 खातीर तयार केल्लें ffmpeg आनी yt-dlp (YouTube खातीर QuickJS सयत) घेता आनी चलपा आदीं दर एका फायलीची MDM च्या स्वाक्षरी केल्ल्या वळेरीकडेन तपासणी करता. सुमार 30 MB, एकदांच.
 #. text in helpers.rs
 #, machine
 	Both are open source. MDM gets them from their official releases with its own downloader and checks each file's signature before it runs. About 100 MB, once.	दोनूय मुक्त स्रोत आसात. MDM तांकां तांच्या अधिकृत प्रकाशनांतल्यान स्वताच्या डाउनलोडरान घेता आनी चलोवचे पयलीं दर एका फायलीची सही तपासता. सुमार 100 MB, एक फावट.
@@ -1579,6 +1651,10 @@
 #, machine
 	Checked, a click on MDM's icon shows what is downloading, with Pause and Cancel, and a double click opens the window; unchecked, a click shows or hides the window	टिक केल्यार, MDM आयकॉनाचेर क्लिक केल्यार डाउनलोड जावपी फायली, थांबयात आनी रद्द करात हे पर्याय दिसतात, आनी दोनदां क्लिक केल्यार विंडो उगडटा; टिक केल्ली नासल्यार, क्लिक केल्यार विंडो दिसता वा लिपता
 #. text in the Options window
+#. tooltip of "Send crash reports automatically": what is sent and what isn't, and what happens when unticked
+#, machine
+	Checked, a crash, freeze or internal error is reported to MDM's developers by itself: where in MDM's code it happened, and which MDM and system it ran on. Nothing personal. Unchecked, the crash report window offers to send each report from your browser	टिक केल्यार, क्रॅश, फ्रीझ वा अंतर्गत त्रुटीचो अहवाल आपशींच MDM च्या डेव्हलपर्सकडेन धाडला वतलो: MDM च्या कोडांत ती खंय जाली, आनी खंयच्या MDM आनी प्रणालीचेर ती चालू आशिल्ली. कसलीच खाजगी म्हायती धाडली वचना. टिक काडल्यार, क्रॅश अहवाल विंडो तुमच्या ब्राउझरांतल्यान दर एक अहवाल धाडपाची संद दिता
+#. text in the Options window
 #. tooltip of the close-setting: checked keeps MDM running when the window closes, in the notification area when available or else the taskbar; downloads continue; unchecked closing quits
 #, machine
 	Checked, closing the window keeps MDM running: it hides in the notification area when available, or minimizes to the taskbar otherwise, and downloads continue; unchecked, closing quits MDM	हो पर्याय निवडल्यास, विंडो बंद केल्यार MDM चालूच उरता: उपलब्ध आसल्यार सूचना क्षेत्रांत लिपता, नाजाल्यार टास्कबारांत ल्हान जाता, आनी डाउनलोड चालूच उरतात; हो पर्याय निवडूंक ना जाल्यार, विंडो बंद केल्यार MDM बंद जाता.
@@ -1665,6 +1741,10 @@
 #. the Columns dialog: what it is for, above its list of the download list's columns
 #, machine
 	Choose columns to show	दाखोवपा खातीर स्तंभ विंचून काडात
+#. text in torrentphone.rs
+#. the phone's Add torrent: the row that opens the torrent's files, to choose which to download
+#, machine
+	Choose files	फायली निवडा
 #. text in langpick.rs
 #, machine
 	Choose the language Mister Download Manager shows its windows in:	Mister Download Manager जें भाशेंत आपलीं जनेलां दाखयता ती भास विंचून काडात:
@@ -2074,6 +2154,10 @@
 #. window title: an archive (zip, 7z, rar) that was downloaded is damaged
 #, machine
 	Damaged archive	खराब जाल्लें आर्काइव्ह
+#. text in android/notices.rs
+#. a notification's title: a finished archive whose test found damaged files
+#, machine
+	Damaged download	इबाडिल्लें डाउनलोड
 #. text in the download list (sizes, speeds, status)
 #. a download's status, whole (the Status cell's tip): its archive's test found it damaged; "Redownload" is the right-click command
 #, machine
@@ -2537,6 +2621,15 @@
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
 #, machine
 	Downloading Mesa's software renderer: {done} of {size}	मेसाचो सॉफ्टवेअर रेंडरर डाउनलोड करप: {size} पैकी {done}
+#. text in winupdate.rs
+#. Windows 7: MDM is starting to download Microsoft's update; {kb} = its number
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Downloading Microsoft's {kb}...	Microsoft चें {kb} डाऊनलोड जाता...
+#. text in winupdate.rs
+#. Windows 7: MDM is downloading Microsoft's update; {kb} = its number, {percent} = how far, a number
+#, machine
+	Downloading Microsoft's {kb}... {percent}%	Microsoft चें {kb} डाऊनलोड जाता... {percent}%
 #. text in archtest.rs
 #. in a download's log: after its archive test found damaged files, only their bytes are downloaded again from the same server; {size} like "1.20 MB"
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
@@ -3115,6 +3208,10 @@
 #. Options → Archives → Link grabber, one line with two boxes: an FTP folder or a web server's folder listing ("Index of") given to Link grabber is read with its subfolders: {depth} is a number box (how many levels of subfolders, 3 at first; 0 is the folder's own files only), {types} a text box (file types such as ISO ZIP; empty for every type)
 #, machine
 	Folders: {depth} levels deep, types: {types}	फोल्डरां: {depth} उपफोल्डर पातळ्यां मेरेन, प्रकार: {types}
+#. text in crashui.rs
+#. crash report window: link that opens the GitHub issue the automatic report was filed as
+#, machine
+	Follow it on GitHub	GitHub चेर हाचेर लक्ष दवरात
 #. text in phonesettings.rs
 #. the phone's Settings → Look: the theme that is light or dark as the phone is
 #, machine
@@ -3188,6 +3285,10 @@
 #. a promise in the helpers window: the helpers are free, official and checked
 #, machine
 	Free, official and checked	फुकट, अधिकृत आनी तपासणी केल्लें
+#. text in helpers.rs
+#. a promise in the helpers window of MDM's Windows 7 version: the helpers are free, open source and checked
+#, machine
+	Free, open source and checked	मुफत, ओपन सोर्स आनी तपासिल्लें
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -3643,6 +3744,10 @@
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	In the categories: the selected category's menu	श्रेणींनीत: निवडिल्ले श्रेणीचें मेनू
+#. text in settingsio.rs
+#. Import settings: an entry of a list setting (a tracker's address) that the list has, shown by its name alone
+#, machine
+	In the list	सुचींत आसा
 #. text in the Options window
 #. Options → Accounts: the account's sign-in is in the system's keyring (Linux), which is locked now; MDM never unlocks it
 #, machine
@@ -3692,6 +3797,10 @@
 #. in the "7-Zip needed" window, under why
 #, machine
 	Install 7-Zip (free), then right-click the download and choose Extract.	7-Zip (फुकट) इन्स्टॉल करात, मागीर डावनलोडाचेर उजवें क्लिक करून Extract निवडात.
+#. text in winupdate.rs
+#. the title of the confirmation before MDM installs Microsoft's update on Windows 7
+#, machine
+	Install a Windows update	Windows अद्यतन प्रतिष्ठापीत करा
 #. text in helpers.rs; text in the Download video window
 #. button: download and install the ffmpeg program
 #, machine
@@ -3708,6 +3817,10 @@
 #. button in Download video: download and install Node.js, the JavaScript runtime YouTube needs (Node.js is a program's name)
 #, machine
 	Install Node.js	Node.js स्थापीत करात
+#. text in winupdate.rs
+#. button where MDM's Windows 7 version offers yt-dlp and Windows lacks the update it needs: download Microsoft's update and install it (asks first)
+#, machine
+	Install the Windows update	Windows अद्यतन प्रतिष्ठापीत करा
 #. text in unix.rs
 #. Linux, after a missing library's name, on a distribution MDM doesn't know
 #, machine
@@ -3744,6 +3857,10 @@
 #. text in a dialog box
 #, machine
 	Invalid address	अवैध पत्तो
+#. text in phonefiletree.rs
+#. the phone's torrent files: a button that chooses the files not chosen and leaves out the chosen ones
+#, machine
+	Invert	उलट करा
 #. text in the Options window
 #. Options → DNS over HTTPS: label before the server's IP addresses, which may be left empty
 #, machine
@@ -4054,6 +4171,10 @@
 #, machine
 	Last file:	निमणी फायल:
 #. text in the Options window
+#. Options → General, after "Send crash reports automatically": a link to the GitHub issue the last automatic crash report was filed as; {number} is the issue's number
+#, machine
+	Last report: #{number}	निमाणो अहवाल: #{number}
+#. text in the Options window
 #. column title: when the device last reached MDM
 #, machine
 	Last seen	निमणें पळयलें
@@ -4073,6 +4194,10 @@
 #. text in the Options window
 #, machine
 	Launch Mister Download Manager on startup	सुरू करतना Mister Download Manager सुरू करचें
+#. text in phonefiletree.rs
+#. the phone's torrent files: a button that leaves out every file the search and the kind filter show
+#, machine
+	Leave these out	ह्यो वगळा
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -4542,6 +4667,27 @@
 #. error installing Mesa's software renderer: the list of builds MDM accepts doesn't carry MDM's own signature
 #, machine
 	MDM's list of checked software renderers isn't signed by MDM's key, so nothing was installed	MDM ची तपासणी केल्ल्या सॉफ्टवेअर रेंडररांची वळेरी MDM च्या किल्लीवर सही केल्ली ना, देखून कांयच इन्स्टॉल जालें ना
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts couldn't be read; {detail} = the technical detail, in English
+#, machine
+	MDM's list of checked yt-dlp builds can't be read ({detail})	MDM ची तपासिल्ल्या yt-dlp बिल्डांची वळेरी वाचपाक शकना ({detail})
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: MDM installs only the Windows 7 builds named in a list it publishes, signed with its key, and that list couldn't be downloaded; {error} = why
+#. {error} = an error message (keep the braces as they are)
+#, machine
+	MDM's list of checked yt-dlp builds could not be downloaded: {error}	MDM ची तपासिल्ल्या yt-dlp बिल्डांची वळेरी डाउनलोड करूंक शकली ना: {error}
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts has none for this computer's processor
+#, machine
+	MDM's list of checked yt-dlp builds has none for this computer	MDM ची तपासिल्ल्या yt-dlp बिल्डांची वळेरींत ह्या संगणकाखातीर कसलेंच बिल्ड ना
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts is older than one this copy of MDM already used (it never goes back to an older list)
+#, machine
+	MDM's list of checked yt-dlp builds is older than one already used, so yt-dlp wasn't installed	MDM ची तपासिल्ल्या yt-dlp बिल्डांची वळेरी आदीं वापरिल्ल्या वळेरीपरस जुनी आसा, देखून yt-dlp प्रतिष्ठापीत जालें ना
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts doesn't carry MDM's own signature
+#, machine
+	MDM's list of checked yt-dlp builds isn't signed by MDM's key, so yt-dlp wasn't installed	MDM ची तपासिल्ल्या yt-dlp बिल्डांची वळेरी MDM च्या किल्लीन स्वाक्षरी केल्ली ना, देखून yt-dlp प्रतिष्ठापीत जालें ना
 #. text in phoneoptions.rs
 #. the phone's Settings → Connection: no User-Agent of the user's own is set (MDM's own is sent)
 #, machine
@@ -4889,6 +5035,10 @@
 #. Link grabber, a link's status: a Google Drive folder that isn't shared with everyone needs the browser's Google sign-in. The sentence is the cell's hover tip
 #, machine
 	Needs a sign-in	साइन-इन करपाची गरज आसा
+#. text in winupdate.rs
+#. Helpers, yt-dlp's row on Windows 7 (one line): yt-dlp can't start without a Windows update this computer lacks; {kb} = its number (KB3063858)
+#, machine
+	Needs Microsoft's update {kb} first	पयलीं Microsoft चें {kb} अद्यतन जाय
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -5058,6 +5208,10 @@
 #. tooltip on the Scheduler's weekdays when none is ticked
 #, machine
 	No day is ticked: the queue will not start	खंयचोच दीस निवडूंक ना: रांग सुरू जावची ना
+#. text in a dialog box
+#. the Turn off computer window, once every download running has finished (or failed, or was stopped): the countdown follows
+#, machine
+	No download is running any more.	आतां खंयचोच डाउनलोड चालू ना.
 #. message or event log entry in the main window
 #, machine
 	No download links were found in the clipboard. Copy a text with http, https, ftp or magnet links in it, and try again.	क्लिपबोर्डांत डाउनलोड लिंको मेळ्ळ्यो नात. http, https, ftp वा मॅग्नेट लिंको आशिल्लो मजकूर कॉपी करात आनी परतून यत्न करात.
@@ -5109,6 +5263,10 @@
 #. Scheduler → Files in the queue: the title in the empty list
 #, machine
 	No files in this queue	ह्या रांगेत फायली ना
+#. text in phonefiletree.rs
+#. the phone's torrent files: the search and the kind filter show no file
+#, machine
+	No files match	कसलीच फायल जुळना
 #. text in a dialog box
 #, machine
 	No folders yet	अजून फोल्डरां नात
@@ -5309,6 +5467,10 @@
 #. value in a column's filter list in the download list
 #, machine
 	Not in a queue	रांगेत ना
+#. text in settingsio.rs
+#. Import settings: an entry of a list setting (a site rule, a tracker, a category) that the list doesn't have (before the import, or after it)
+#, machine
+	Not in the list	सुचींत ना
 #. text in helpersphone.rs
 #. the phone's Helpers: a helper isn't on the phone
 #, machine
@@ -5542,6 +5704,10 @@
 #. text in the Options window
 #, machine
 	One address per line; * stands for any text: example.com/private/*	दरेक वळीक एक पत्तो; * खंयच्याय मजकुरा खातीर उबो रावता: example.com/private/*
+#. text in phonefiletree.rs
+#. the phone's torrent files: said when an action would leave no file chosen; a torrent already added downloads one file at least; {file} is the file kept
+#, machine
+	One file stays chosen: {file}	एक फायल निवडिल्ली उरता: {file}
 #. text in settingsnames.rs
 #, machine
 	One folder for every download	दर एका डाउनलोड खातीर एक फोल्डर
@@ -5936,6 +6102,10 @@
 #. text in settingsnames.rs
 #, machine
 	Phone: delete the finished files too	फोन: पुराय जाल्ल्यो फायलीय काडून उडयात
+#. text in phonefiletree.rs
+#. the phone's torrent files: a filter chip that shows only picture files (photos, covers)
+#, machine
+	Pictures	चित्रां
 #. text in a download's progress window
 #. tab title: the parts the torrent is made of
 #, machine
@@ -6184,6 +6354,10 @@
 #. choice in Download video's Part: cut where the video has a keyframe, the streams copied as they are (fast; it may start a little before From)
 #, machine
 	Quick cut, at keyframes	वेगवान काप, कीफ्रेमांचेर
+#. text in helpers.rs
+#. Helpers, Windows 7: no JavaScript runtime yet; MDM's yt-dlp for Windows 7 brings QuickJS (a program's name) with it
+#, machine
+	QuickJS comes with MDM's yt-dlp for Windows 7	Windows 7 खातीर MDM च्या yt-dlp वांगडा QuickJS येता
 #. text in the Options window
 #. Options → Sites Logins → Cookies for video sites: a note under the choices
 #, machine
@@ -6367,6 +6541,10 @@
 #. the phone's Help page: under Report a problem
 #, machine
 	Report a problem	समस्या कळयात
+#. text in crashui.rs
+#. crash report window: the automatic report was filed on GitHub as this issue; {number} is the issue's number
+#, machine
+	Reported: #{number}.	नोंदणी जाली: #{number}.
 #. text in a download's Properties window
 #. a download's Connection settings on a phone: the title of the form of one request header
 #, machine
@@ -6621,6 +6799,10 @@
 #. the phone's browser's settings: the search engine
 #, machine
 	Search engine	सोद इंजिन
+#. text in phonefiletree.rs
+#. the phone's torrent files: the hint in the search box over the list of files
+#, machine
+	Search files	फायली सोधा
 #. text in phonebrowser.rs
 #. the phone's browser: the address bar's hint
 #, machine
@@ -6639,6 +6821,14 @@
 #. window title when a server's HTTPS certificate is refused
 #, machine
 	Security Alert	सुरक्षा इत्लेसी
+#. text in crashui.rs
+#. crash report window link: back from what an automatic report sends to the whole report
+#, machine
+	See the report	अहवाल पळयात
+#. text in crashui.rs
+#. crash report window link: shows exactly the data an automatic crash report sends
+#, machine
+	See what's sent	कितें धाडलां तें पळयात
 #. text in preview.rs
 #. the preview pane when no download is selected, under its title
 #, machine
@@ -6675,15 +6865,35 @@
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Select the previous / next download	आदलो / फुडलो डाउनलोड निवडात
+#. text in phonefiletree.rs
+#. the phone's torrent files: a button that chooses every file the search and the kind filter show
+#, machine
+	Select these	ह्यो निवडा
 #. text in the Add torrent window; text in torrentphone.rs
 #. the files chosen: {files} = "3 files", {size} = their total size
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
 #, machine
 	Selected: {files}, {size}	निवडिल्लीं: {files}, {size}
+#. text in crashui.rs
+#. crash report window button: send this report to the developers now, and every report after it by itself (changed in Options → General)
+#, machine
+	Send automatically	आपसूक धाडात
+#. text in crashui.rs
+#. crash report window, under the note box, when Send automatically is offered: what an automatic report holds
+#, machine
+	Send automatically sends where in MDM's code this happened and which MDM and system it ran on, and your note privately. Nothing personal.	आपशीं धाडात पर्यायान MDM च्या कोडांत ही घडणूक खंय घडली, खंयच्या MDM आनी सिस्टीमार तें चालू आशिल्लें आनी तुमची नोंद खाजगीपणान धाडटा. खाजगी गजाल कांयच ना.
+#. text in the Options window
+#. checkbox: MDM sends its crash, freeze and internal error reports to its developers by itself (the user agreed); unticked, the crash report window offers to send each one from the browser
+#, machine
+	Send crash reports automatically	क्रॅश अहवाल आपसूक धाडप
 #. text in the Options window
 #. Options → Remote → Send to devices: what the window does; "Remote" and "Pair a device" are MDM's page and button on the other device
 #, machine
 	Send downloads to a phone or another computer with MDM on this network. On it, turn on Remote and click Pair a device, then type its code here.	ह्या नेटवर्कार MDM आशिल्ल्या फोनाक वा दुसऱ्या संगणकाक डाउनलोड धाडात. ताचेर रिमोट सुरू करात आनी ‘डिव्हायस जोडात’ क्लिक करात, मागीर ताचो कोड हांगा टायप करात.
+#. text in crashui.rs
+#. crash report window button: send this report yourself, from your browser (GitHub's crash report form, or the issue already filed), as before automatic reports
+#, machine
+	Send manually	स्वतः धाडात
 #. text in crashui.rs; text in phonesystem.rs
 #. crash report window button: open GitHub's crash report form filled in
 #, machine
@@ -6713,6 +6923,10 @@
 #. Options → Accounts: checkbox: magnet links and .torrent files go to the first account's service, which downloads them; MDM then downloads the files from it (no connections to peers)
 #, machine
 	Send torrents and magnet links to the first account instead of to peers	पियर कडेन न्हय, पूण पयल्या खात्याचे सेवेक टॉरेंट आनी मॅग्नेट लिंक धाडात
+#. text in crashui.rs
+#. crash report window: the automatic report is on its way to the developers
+#, machine
+	Sending the report…	अहवाल धाडप चालू आसा…
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -6725,6 +6939,9 @@
 #. item in the Categories tree in phonetorrent.rs
 #, machine
 	sent	धाडलां
+#. text in crashui.rs
+#, machine
+	Sent: the developers have it. Thank you.	धाडलें: अहवाल डेव्हलपरांक पावला. उपकार.
 #. text in the Scheduler window
 #, machine
 	September	सप्टेंबर
@@ -7616,6 +7833,10 @@
 #. a country's name (where a download's server is)
 #, machine
 	Tanzania	टांझानिया
+#. text in android/notices.rs
+#. a failed download's notification: a tap opens the app, where Retry is
+#, machine
+	Tap to open it and try again	उगडपाक टॅप करात आनी परतून यत्न करात
 #. text in phoneoptions.rs
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 #, machine
@@ -7845,6 +8066,9 @@
 #. files kept appearing while the user was confirming a torrent start; stop rather than repeat questions indefinitely
 #, machine
 	The destination keeps changing. Stop changes to its files and try starting the torrent again.	गंतव्यस्थान बदलत रावता. ताच्या फायलींतले बदल थांबयात आनी टॉरेंट परतून चालू करपाचो यत्न करात.
+#. text in crashui.rs
+#, machine
+	The developers' server couldn't be reached: the report waits, and is sent at a later start.	डेव्हलपराच्या सर्व्हराकडेन संपर्क जालो ना: अहवाल वाट पळयता आनी मागीर सुरू जातकच धाडटले.
 #. text in the Add torrent window
 #. a magnet link's lookup, after 30 seconds: the DHT got no answer from anyone
 #, machine
@@ -7893,6 +8117,10 @@
 #. error installing Mesa's software renderer: a file downloaded isn't the one named in the list of builds MDM accepts (its checksum differs), so it was thrown away
 #, machine
 	the downloaded software renderer isn't the build MDM's list of checked builds names, so it wasn't installed	डाउनलोड केल्लो सॉफ्टवेअर रेंडरर MDM च्या तपासणी केल्ल्या बिल्डांच्या वळेरेंतल्या बिल्डाप्रमाणें ना, देखून तो इन्स्टॉल जालो ना
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: a file downloaded isn't the one named in the list of builds MDM accepts (its checksum differs), so it was thrown away
+#, machine
+	the downloaded yt-dlp isn't the build MDM's list of checked builds names, so it wasn't installed	डाउनलोड केल्लें yt-dlp हें MDM च्या तपासिल्ल्या बिल्डांच्या वळेरेंतलें ना, देखून तें संस्थापीत केलें ना
 #. message or event log entry in the main window
 #. in the empty download list, under its title
 #, machine
@@ -8538,6 +8766,13 @@
 #. a download's Connection settings → Proxy: the proxy typed in the box beside
 #, machine
 	This proxy:	हो प्रॉक्सी:
+#. text in crashui.rs
+#. crash report window: the crash relay didn't take the automatic report; the browser's way (Send on GitHub) is offered instead
+#, machine
+	This report couldn't be sent automatically: Send on GitHub sends it from your browser.	हो अहवाल आपशींच धाडूंक शकलो ना: Send on GitHub तो तुमच्या ब्राउझरांतल्यान धाडटा.
+#. text in crashui.rs
+#, machine
+	This report is sent automatically when you close this window.	ही विंडो बंद केल्यार हो अहवाल आपशींच धाडलो जातलो.
 #. text in phonesystem.rs
 #. why a download failed (phone): the server can't resume it; Retry downloads it again from the start
 #, machine
@@ -9459,6 +9694,10 @@
 #. Options → Archives: a label before the list of where extracted files go
 #, machine
 	What an archive holds goes:	आर्काइव्हांतलें वता:
+#. text in crashui.rs
+#. crash report window: label above the exact data an automatic report sends (See what's sent)
+#, machine
+	What is sent automatically, exactly	आपशींच कितें धाडटात, तंतोतंत
 #. text in batchphone.rs
 #. the phone's Batch download: the heading over what the * in the address becomes
 #, machine
@@ -9536,10 +9775,18 @@
 #. Options → Accounts: Windows Credential Manager didn't answer, so the sign-ins stay in MDM's settings, encrypted so that only this Windows account can read them
 #, machine
 	Windows Credential Manager didn't answer, so sign-ins and passwords are kept in MDM's settings, encrypted for your Windows account.	Windows क्रेडेंशियल मॅनेजरांतल्यान जाप मेळ्ळी ना, देखून साइन-इन्स आनी पासवर्ड MDM च्या सेटिंग्समध्ये सांबाळ्ळ्यात, तुमच्या Windows खात्याखातीर एन्क्रिप्ट केल्ले.
+#. text in winupdate.rs
+#. Windows 7: Windows' own installer is installing the update (its window and the administrator prompt are Windows'); {kb} = its number
+#, machine
+	Windows is installing {kb}: follow its window.	Windows {kb} प्रतिष्ठापीत करता: ताच्या चौकटीचे सुचोवण्यो पाळा.
 #. text in a dialog box
 #. why the computer could not be put to sleep (fills {error})
 #, machine
 	Windows refused	Windows नकार दिलो
+#. text in winupdate.rs
+#. Windows 7: Windows' installer says the update doesn't apply to this computer
+#, machine
+	Windows says {kb} isn't for this computer, so it wasn't installed.	Windows सांगता की {kb} ह्या संगणकाक लागू ना, देखून तें प्रतिष्ठापीत जालें ना.
 #. message or event log entry in the main window
 #. after ticking "Open magnet links and .torrent files with Mister Download Manager", when Windows' Default apps keeps another app; {apps}: their names. "MAGNET" as Windows' Default apps lists it
 #, machine
@@ -9661,6 +9908,10 @@
 #. a download's error: the signed-in Google account may not download this Drive file
 #, machine
 	your Google account has no access to this file, or its owner turned off downloading	तुमच्या Google खात्याक ह्या फायलाक प्रवेश ना, वा ताच्या मालकान डाउनलोड करप बंद केलां
+#. text in crashui.rs
+#. crash report window, under the note box when reports are sent automatically: the note isn't public
+#, machine
+	Your note stays private: only MDM's developer reads it, it is never posted on GitHub.	तुमची टीप खाजगी उरता: फकत MDM चो डेव्हलपर ती वाचता, ती केन्नाच GitHub चेर पोस्ट जायना.
 #. text in helpers.rs
 #. Video helpers: the person's own gallery-dl is too old and not used; {version} = its version, {oldest} = the oldest MDM can use
 #. {version} = a version number (keep the braces as they are)
@@ -9737,6 +9988,15 @@
 #. message or event log entry in the main window
 #, machine
 	yt-dlp is not installed (Tasks → Download video from a page installs it)	yt-dlp इन्स्टॉल केल्लें ना (कार्यां → पाना वयल्यान व्हिडिओ डाउनलोड करात तें इन्स्टॉल करता)
+#. text in winupdate.rs
+#. Windows 7: yt-dlp can't start without a Windows update this computer lacks; {kb} = its number (KB3063858)
+#, machine
+	yt-dlp needs a Windows update first: Microsoft's {kb}, which this Windows 7 doesn't have yet.	yt-dlp क पयलीं Windows चें अद्यतन जाय: Microsoft चें {kb}, जें ह्या Windows 7 कडेन अजून ना.
+#. text in winupdate.rs
+#. the confirmation before MDM installs Microsoft's update on Windows 7; {kb} = its number (KB3063858)
+#. \\n starts a new line: break lines where they fit the translation
+#, machine
+	yt-dlp needs Microsoft's update {kb} for Windows 7. MDM downloads it from Microsoft, checks it, and opens Windows' own installer for it. Windows asks for administrator rights, and may need to restart the computer afterwards.\n\nInstall it?	yt-dlp क Windows 7 खातीर Microsoft चें {kb} अद्यतन जाय. MDM तें Microsoft कडल्यान डाऊनलोड करता, तपासता, आनी तें प्रतिष्ठापीत करपाखातीर Windows चो स्वताचो प्रतिष्ठापक उक्तो करता. Windows प्रशासकाचे हक्क मागता, आनी उपरांत संगणक परत सुरू करचो पडूं येता.\n\nतें प्रतिष्ठापीत करचें?
 #. text in the Options window
 #. Options → Sites Logins → Cookies for video sites: the tooltip of its choices
 #, machine
@@ -9957,6 +10217,23 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 	{i} of {n}	{n} पैकीं {i}
+#. text in winupdate.rs
+#. Windows 7: the update is installed, and Windows must restart before yt-dlp can start
+#, machine
+	{kb} is installed: restart the computer, then yt-dlp works.	{kb} प्रतिष्ठापीत जाला: संगणक परत सुरू करा, मागीर yt-dlp काम करतलें.
+#. text in winupdate.rs
+#. Windows 7: the update is installed and yt-dlp can start
+#, machine
+	{kb} is installed: yt-dlp works now.	{kb} प्रतिष्ठापीत जाला: yt-dlp आतां काम करता.
+#. text in winupdate.rs
+#. Windows 7: the person said No to Windows' administrator prompt or to the installer; nothing was installed
+#, machine
+	{kb} wasn't installed: Windows' prompt was answered No.	{kb} प्रतिष्ठापीत जालें ना: Windows च्या सूचनेर 'ना' म्हळ्ळें.
+#. text in winupdate.rs
+#. Windows 7: the update couldn't be downloaded or installed; {error} = why
+#. {error} = an error message (keep the braces as they are)
+#, machine
+	{kb} wasn't installed: {error}	{kb} प्रतिष्ठापीत जालें ना: {error}
 #. text in the Download video window
 #. in Download video's Sound list: a language's sound track that describes the picture for people who can't see it; {language} is the language's name
 #, machine
