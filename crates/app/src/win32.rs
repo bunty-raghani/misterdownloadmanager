@@ -306,7 +306,8 @@ pub fn remove_owned_torrent_file(
             return Ok(true);
         }
         let first = std::io::Error::last_os_error();
-        let info = FILE_DISPOSITION_INFO { DeleteFile: true };
+        // DeleteFile is a BOOLEAN (one byte, u8 in windows-sys), as in the SDK.
+        let info = FILE_DISPOSITION_INFO { DeleteFile: 1 };
         // SAFETY: as above, for the older structure.
         if unsafe {
             SetFileInformationByHandle(
@@ -402,6 +403,30 @@ fn own_capture() -> Option<HWND> {
     // SAFETY: a plain query; GetCapture only sees this thread's windows.
     let h = unsafe { GetCapture() };
     (!h.is_null()).then_some(h)
+}
+
+/// Whether the user is moving or sizing our window titled `title` right now: its frame dragged
+/// (the system's move and size loop, on this thread). A dialog that changes its size while it is
+/// being sized (dialogs.rs, #2888) fights the drag: the loop puts back the size it tracks at the
+/// pointer's next move.
+pub fn being_sized(title: &str) -> bool {
+    use windows_sys::Win32::System::Threading::GetCurrentThreadId;
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        GUI_INMOVESIZE, GUITHREADINFO, GetGUIThreadInfo,
+    };
+    let mut info = GUITHREADINFO {
+        cbSize: size_of::<GUITHREADINFO>() as u32,
+        ..Default::default()
+    };
+    // SAFETY: a plain query about this thread; `info` is a local with its size set, written
+    // during the call.
+    if unsafe { GetGUIThreadInfo(GetCurrentThreadId(), &mut info) } == 0
+        || info.flags & GUI_INMOVESIZE == 0
+        || info.hwndMoveSize.is_null()
+    {
+        return false;
+    }
+    find_own_window(title) == Some(info.hwndMoveSize)
 }
 
 /// The main window of this run, once it exists ([`set_main_window`]). 0: not known yet.
@@ -1236,6 +1261,22 @@ fn client_px(client: [f32; 2], scale: f32) -> [i32; 2] {
 /// # Safety
 /// `hwnd` is a window of this thread.
 unsafe fn size_to_client(hwnd: HWND, style: u32, ex: u32, client: [i32; 2]) {
+    // SAFETY: (the caller's) `hwnd` is a window of this thread.
+    unsafe { size_to_client_with_excess(hwnd, style, ex, client, [0, 0]) };
+}
+
+/// [`size_to_client`], subtracting `excess` from the initial `AdjustWindowRectExForDpi` size
+/// when `WM_NCCALCSIZE` gives part of the style's frame to the client.
+///
+/// # Safety
+/// `hwnd` is a window of this thread.
+unsafe fn size_to_client_with_excess(
+    hwnd: HWND,
+    style: u32,
+    ex: u32,
+    client: [i32; 2],
+    excess: [i32; 2],
+) {
     use windows_sys::Win32::UI::WindowsAndMessaging::{
         GetClientRect, GetWindowRect, IsIconic, IsZoomed,
     };
@@ -1254,8 +1295,8 @@ unsafe fn size_to_client(hwnd: HWND, style: u32, ex: u32, client: [i32; 2]) {
             std::ptr::null_mut(),
             0,
             0,
-            rc.right - rc.left,
-            rc.bottom - rc.top,
+            (rc.right - rc.left - excess[0]).max(1),
+            (rc.bottom - rc.top - excess[1]).max(1),
             SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE,
         );
         if IsIconic(hwnd) != 0 || IsZoomed(hwnd) != 0 {
@@ -1360,17 +1401,118 @@ fn inside(r: &[i32; 4], x: i32, y: i32) -> bool {
     x >= r[0] && x < r[2] && y >= r[1] && y < r[3]
 }
 
-/// The top rows of a resizable window's client that are its sizing frame ([`sizable_client`]):
-/// `band` pixels high across the client's `width` (none: [`TopEdge::NONE`]).
+/// The rows and columns along a resizable window's client edges that are its sizing frame
+/// ([`sizable_client`]): `left`, `top`, `right` and `bottom` pixels deep in a client `width` ×
+/// `height` (none: [`SizeBands::NONE`]). With desktop composition only the top band (the other
+/// sides are the system's frame, which DWM keeps invisible); without it, all four.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-struct TopEdge {
-    band: i32,
+struct SizeBands {
+    left: i32,
+    top: i32,
+    right: i32,
+    bottom: i32,
     width: i32,
+    height: i32,
 }
 
-impl TopEdge {
+impl SizeBands {
     /// A fixed window's, or a maximized one's (its frame is beyond the screen's edge).
-    const NONE: TopEdge = TopEdge { band: 0, width: 0 };
+    const NONE: SizeBands = SizeBands {
+        left: 0,
+        top: 0,
+        right: 0,
+        bottom: 0,
+        width: 0,
+        height: 0,
+    };
+
+    /// The bands of a client `width` × `height` whose window has the system's sizing frame
+    /// `frame` (left, top, right, bottom) round it: its top (the frame's top is the client's,
+    /// [`sizable_client`]), or, without composition, every side less the drawn border.
+    fn of(frame: [i32; 4], width: i32, height: i32, composed: bool) -> SizeBands {
+        let [l, t, r, b] = frame;
+        if composed {
+            SizeBands {
+                top: t,
+                width,
+                height,
+                ..SizeBands::NONE
+            }
+        } else {
+            let less = |n: i32| (n - PLAIN_BORDER).max(0);
+            SizeBands {
+                left: less(l),
+                top: less(t),
+                right: less(r),
+                bottom: less(b),
+                width,
+                height,
+            }
+        }
+    }
+
+    /// The sizing edge client point `(x, y)` is on (HTLEFT … HTBOTTOMRIGHT), if any. A corner
+    /// reaches as far along its edges as the deepest band (as the system's corners do).
+    fn hit(&self, x: i32, y: i32) -> Option<LRESULT> {
+        use windows_sys::Win32::UI::WindowsAndMessaging::{
+            HTBOTTOM, HTBOTTOMLEFT, HTBOTTOMRIGHT, HTLEFT, HTRIGHT, HTTOP, HTTOPLEFT, HTTOPRIGHT,
+        };
+        let s = self;
+        let within = (0..s.width).contains(&x) || s.left == 0 && s.right == 0;
+        let (on_l, on_r) = (
+            within && x < s.left,
+            within && s.right > 0 && x >= s.width - s.right,
+        );
+        let (on_t, on_b) = (
+            y >= 0 && y < s.top,
+            s.bottom > 0 && y >= s.height - s.bottom && y < s.height,
+        );
+        if !(on_l || on_r || on_t || on_b) {
+            return None;
+        }
+        let reach = s.left.max(s.top).max(s.right).max(s.bottom);
+        let across = on_t || on_b;
+        let along = on_l || on_r;
+        let west = on_l || across && x < reach;
+        let east = on_r || across && x >= s.width - reach;
+        let north = on_t || along && y < reach;
+        let south = on_b || along && y >= s.height - reach;
+        let hit = match (north, south, west, east) {
+            (true, _, true, _) => HTTOPLEFT,
+            (true, _, _, true) => HTTOPRIGHT,
+            (_, true, true, _) => HTBOTTOMLEFT,
+            (_, true, _, true) => HTBOTTOMRIGHT,
+            (true, ..) => HTTOP,
+            (_, true, ..) => HTBOTTOM,
+            (_, _, true, _) => HTLEFT,
+            _ => HTRIGHT,
+        };
+        Some(hit as LRESULT)
+    }
+}
+
+/// The border drawn round a resizable window whose title bar is ours where Windows paints its
+/// sizing frame itself (no desktop composition: Windows 7's Basic and Classic themes), in
+/// pixels: the one line Windows 10 and 11 draw round it ([`sizable_client`]).
+const PLAIN_BORDER: i32 = 1;
+
+/// Is the desktop composed (DWM)? Always on Windows 8 and later; on Windows 7 not with its
+/// Basic or Classic themes, a remote session or a virtual machine without 3D.
+fn composed() -> bool {
+    #[cfg(test)]
+    if NO_COMPOSITION.with(|c| c.get()) {
+        return false;
+    }
+    let mut on = 0;
+    // SAFETY: a plain query into a local.
+    let ok = unsafe { windows_sys::Win32::Graphics::Dwm::DwmIsCompositionEnabled(&mut on) };
+    ok != 0 || on != 0
+}
+
+#[cfg(test)]
+thread_local! {
+    /// Tests: frame this thread's windows as without desktop composition.
+    static NO_COMPOSITION: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
 /// The client a resizable window framed by [`caption_less`] gets inside `window` (its rectangle)
@@ -1382,34 +1524,42 @@ impl TopEdge {
 /// the bar that much taller, the icon and title lower, and Windows 7's buttons, which hang from
 /// the window's top, hung that far below it. Maximized, the frame is beyond the screen's edges
 /// (the system's client: the work area).
-fn sizable_client(window: &RECT, framed: RECT, zoomed: bool) -> RECT {
+///
+/// Without desktop composition (`composed` false: Windows 7's Basic and Classic themes, most
+/// virtual machines and many older PCs) Windows paints the sizing frame itself, and for a window
+/// without a caption it paints the old flat one: a light band 7 px wide down the left, right and
+/// bottom in the inactive border colour, between a white and a dark edge. The client is then the
+/// whole window less [`PLAIN_BORDER`] (painted by `paint_plain_border`), as Windows 10 and 11
+/// show it, and the frame's other bands size the window from inside the client too
+/// ([`SizeBands`]).
+fn sizable_client(window: &RECT, framed: RECT, zoomed: bool, composed: bool) -> RECT {
     if zoomed {
         framed
-    } else {
+    } else if composed {
         RECT {
             top: window.top,
             ..framed
+        }
+    } else {
+        RECT {
+            left: window.left + PLAIN_BORDER,
+            top: window.top + PLAIN_BORDER,
+            right: window.right - PLAIN_BORDER,
+            bottom: window.bottom - PLAIN_BORDER,
         }
     }
 }
 
 /// What client point `(x, y)` is: our caption buttons are the client's (egui hovers and clicks
-/// them); a resizable window's top sizing frame ([`TopEdge`]) sizes it from the top, or its
+/// them); a resizable window's sizing bands ([`SizeBands`]) size it from that edge, or its
 /// corners; the icon is the system menu, the rest of the caption strip is the caption (the system
 /// moves, snaps and shakes the window from it, double-clicks and right-clicks it), below it the
 /// client's.
-fn frame_hit(x: i32, y: i32, hits: &CaptionHits, top: TopEdge) -> LRESULT {
-    use windows_sys::Win32::UI::WindowsAndMessaging::{HTTOP, HTTOPLEFT, HTTOPRIGHT};
+fn frame_hit(x: i32, y: i32, hits: &CaptionHits, bands: SizeBands) -> LRESULT {
     if hits.buttons.iter().any(|b| inside(b, x, y)) {
         HTCLIENT
-    } else if y >= 0 && y < top.band {
-        if x < top.band {
-            HTTOPLEFT as LRESULT
-        } else if x >= top.width - top.band {
-            HTTOPRIGHT as LRESULT
-        } else {
-            HTTOP as LRESULT
-        }
+    } else if let Some(edge) = bands.hit(x, y) {
+        edge
     } else if inside(&hits.icon, x, y) {
         HTSYSMENU
     } else if y >= 0 && y < hits.strip_h {
@@ -1504,7 +1654,9 @@ pub fn sizable_thin_frame(title: &str, client: [f32; 2], scale: f32) -> Option<i
         caption_less(hwnd, Drawn::Sizable);
         let style = drawn_style(GetWindowLongPtrW(hwnd, GWL_STYLE) as u32, Drawn::Sizable);
         let ex = GetWindowLongPtrW(hwnd, GWL_EXSTYLE) as u32;
-        size_to_client(hwnd, style, ex, client_px(client, scale));
+        let edges = drawn_frame_edges(hwnd, Drawn::Sizable);
+        let excess = sizable_frame_excess(edges, edges, composed());
+        size_to_client_with_excess(hwnd, style, ex, client_px(client, scale), excess);
     }
     Some(hwnd as isize)
 }
@@ -1936,6 +2088,80 @@ unsafe fn drawn_frame_edges(hwnd: HWND, kind: Drawn) -> [i32; 4] {
     }
 }
 
+/// What [`sizable_client`] keeps outside the client (left, top, right, bottom) of a resizable
+/// window framed by [`caption_less`] whose sizing frame is `drawn_edges`, not maximized. Worked
+/// out by [`sizable_client`] itself, on a window at the origin, so the least size and the first
+/// size follow whatever it gives the client, with or without composition (#2728).
+fn sizable_kept_frame(drawn_edges: [i32; 4], composed: bool) -> [i32; 4] {
+    // Any window larger than its frame: only the differences count.
+    let window = RECT {
+        left: 0,
+        top: 0,
+        right: 10_000,
+        bottom: 10_000,
+    };
+    let [l, t, r, b] = drawn_edges;
+    let framed = RECT {
+        left: window.left + l,
+        top: window.top + t,
+        right: window.right - r,
+        bottom: window.bottom - b,
+    };
+    let c = sizable_client(&window, framed, false, composed);
+    [
+        c.left - window.left,
+        c.top - window.top,
+        window.right - c.right,
+        window.bottom - c.bottom,
+    ]
+}
+
+/// How much wider and taller a window sized for `style_edges` is than what [`sizable_client`]
+/// leaves outside the client ([`sizable_kept_frame`]).
+fn sizable_frame_excess(style_edges: [i32; 4], drawn_edges: [i32; 4], composed: bool) -> [i32; 2] {
+    let [cl, ct, cr, cb] = style_edges;
+    let [kl, kt, kr, kb] = sizable_kept_frame(drawn_edges, composed);
+    [
+        ((cl + cr) - (kl + kr)).max(0),
+        ((ct + cb) - (kt + kb)).max(0),
+    ]
+}
+
+/// Trim `excess` from a `MINMAXINFO` track size when the underlying procedure filled it in.
+fn adjust_track_size(
+    before: windows_sys::Win32::Foundation::POINT,
+    after: windows_sys::Win32::Foundation::POINT,
+    excess: [i32; 2],
+) -> windows_sys::Win32::Foundation::POINT {
+    if after.x != before.x || after.y != before.y {
+        windows_sys::Win32::Foundation::POINT {
+            x: (after.x - excess[0]).max(1),
+            y: (after.y - excess[1]).max(1),
+        }
+    } else {
+        after
+    }
+}
+
+/// Frame pixels `winit` counts in `WM_GETMINMAXINFO` beyond what [`sizable_client`] keeps
+/// outside the client (#2728).
+///
+/// # Safety
+/// `hwnd` is a window of this thread.
+unsafe fn sizable_track_excess(hwnd: HWND) -> [i32; 2] {
+    // SAFETY: (the caller's) our own window, on its thread; `f` is a local rectangle.
+    let style_edges = unsafe {
+        let style = GetWindowLongPtrW(hwnd, GWL_STYLE) as u32;
+        let ex = GetWindowLongPtrW(hwnd, GWL_EXSTYLE) as u32;
+        let mut f: RECT = zeroed();
+        adjust_window_rect_for_window(hwnd, &mut f, style, ex);
+        [-f.left, -f.top, f.right, f.bottom]
+    };
+    // SAFETY: (the caller's) our own window, on its thread.
+    let drawn_edges = unsafe { drawn_frame_edges(hwnd, Drawn::Sizable) };
+    sizable_frame_excess(style_edges, drawn_edges, composed())
+}
+
 /// Minimize our window `hwnd` as its title bar's own Minimize does: by the system's command
 /// (WM_SYSCOMMAND), which a window framed by [`caption_less`] animates (#874), where winit
 /// minimizes it at once.
@@ -1960,6 +2186,61 @@ pub fn toggle_maximized(hwnd: isize) {
         };
         PostMessageW(hwnd as HWND, WM_SYSCOMMAND, cmd as WPARAM, 0);
     }
+}
+
+/// Where the system's one-pixel window border lies over our window `hwnd`'s client, edge by edge
+/// (left, top, right, bottom; true: that edge's outer pixel is under the border). Measured: the
+/// visible bounds DWM draws the border round (DWMWA_EXTENDED_FRAME_BOUNDS) against the client.
+/// Windows 11 draws a fixed window's border over all four edges, and a resizable one's over its
+/// top (its sizing frame's top is the client's, [`sizable_client`]); Windows 10 the latter too.
+/// Where the border is outside the client (Windows 10's dialogs, WS_BORDER; Windows 7 without
+/// composition, [`PLAIN_BORDER`]), or DWM can't say, none. A drawn title bar keeps the faces of
+/// its buttons clear of it (winui::caption::frame_border): Metro's Close lay under it.
+pub fn border_over_client(hwnd: isize) -> [bool; 4] {
+    use windows_sys::Win32::Foundation::POINT;
+    use windows_sys::Win32::Graphics::Dwm::{DWMWA_EXTENDED_FRAME_BOUNDS, DwmGetWindowAttribute};
+    use windows_sys::Win32::Graphics::Gdi::ClientToScreen;
+    use windows_sys::Win32::UI::WindowsAndMessaging::{GetClientRect, IsIconic, IsZoomed};
+    let hwnd = hwnd as HWND;
+    // SAFETY: plain queries about our own window into locals.
+    unsafe {
+        let (mut v, mut c): (RECT, RECT) = (zeroed(), zeroed());
+        let mut at = POINT { x: 0, y: 0 };
+        // Maximized, a window has no border (its frame is beyond the screen's edges).
+        if IsIconic(hwnd) != 0
+            || IsZoomed(hwnd) != 0
+            || DwmGetWindowAttribute(
+                hwnd,
+                DWMWA_EXTENDED_FRAME_BOUNDS as u32,
+                &mut v as *mut RECT as *mut c_void,
+                size_of::<RECT>() as u32,
+            ) != 0
+            || GetClientRect(hwnd, &mut c) == 0
+            || ClientToScreen(hwnd, &mut at) == 0
+        {
+            return [false; 4];
+        }
+        border_edges(
+            &v,
+            &RECT {
+                left: at.x,
+                top: at.y,
+                right: at.x + c.right,
+                bottom: at.y + c.bottom,
+            },
+        )
+    }
+}
+
+/// [`border_over_client`] from the visible bounds `v` and the client `c` (both on the screen):
+/// an edge of the client on the bounds' edge is under the border.
+fn border_edges(v: &RECT, c: &RECT) -> [bool; 4] {
+    [
+        c.left <= v.left,
+        c.top <= v.top,
+        c.right >= v.right,
+        c.bottom >= v.bottom,
+    ]
 }
 
 thread_local! {
@@ -2091,6 +2372,78 @@ unsafe fn paint_frame_round_client(hwnd: HWND, update: WPARAM, lparam: LPARAM) -
     }
 }
 
+/// WM_NCPAINT for a resizable window framed by [`caption_less`] without desktop composition: its
+/// frame is the [`PLAIN_BORDER`] round the client ([`sizable_client`]), painted in the window
+/// frame colour, as Windows paints a dialog's thin border (the progress window's, the dialogs'
+/// there: [`Drawn::Edged`]).
+///
+/// # Safety
+/// `hwnd` is our own window, on its thread.
+unsafe fn paint_plain_border(hwnd: HWND) {
+    use windows_sys::Win32::Foundation::POINT;
+    use windows_sys::Win32::Graphics::Gdi::{
+        COLOR_WINDOWFRAME, ClientToScreen, CreateSolidBrush, FillRect, GetSysColor, GetWindowDC,
+        ReleaseDC,
+    };
+    use windows_sys::Win32::UI::WindowsAndMessaging::{GetClientRect, GetWindowRect};
+    // SAFETY: (the caller's) our own window; its DC is released and the brush deleted below; the
+    // rectangles are locals.
+    unsafe {
+        let (mut window, mut client): (RECT, RECT) = (zeroed(), zeroed());
+        let mut at = POINT { x: 0, y: 0 };
+        if GetWindowRect(hwnd, &mut window) == 0
+            || GetClientRect(hwnd, &mut client) == 0
+            || ClientToScreen(hwnd, &mut at) == 0
+        {
+            return;
+        }
+        let dc = GetWindowDC(hwnd);
+        if dc.is_null() {
+            return;
+        }
+        let brush = CreateSolidBrush(GetSysColor(COLOR_WINDOWFRAME));
+        if !brush.is_null() {
+            // In the window DC's coordinates (its top left is the window's): the four strips
+            // round the client.
+            let (w, h) = (window.right - window.left, window.bottom - window.top);
+            let (l, t) = (at.x - window.left, at.y - window.top);
+            let (r, b) = (l + client.right, t + client.bottom);
+            for strip in [
+                RECT {
+                    left: 0,
+                    top: 0,
+                    right: w,
+                    bottom: t,
+                },
+                RECT {
+                    left: 0,
+                    top: b,
+                    right: w,
+                    bottom: h,
+                },
+                RECT {
+                    left: 0,
+                    top: t,
+                    right: l,
+                    bottom: b,
+                },
+                RECT {
+                    left: r,
+                    top: t,
+                    right: w,
+                    bottom: b,
+                },
+            ] {
+                if strip.right > strip.left && strip.bottom > strip.top {
+                    FillRect(dc, &strip, brush);
+                }
+            }
+            DeleteObject(brush as _);
+        }
+        ReleaseDC(hwnd, dc);
+    }
+}
+
 /// A window framed by [`caption_less`]: it keeps its styles, the system frames it
 /// (WM_NCCALCSIZE as its styles say), and its drawn title bar is hit-tested as a caption: the
 /// buttons are the client's (egui), the icon the system menu's, the rest the caption (moved,
@@ -2112,10 +2465,10 @@ unsafe extern "system" fn caption_less_proc(
     use windows_sys::Win32::UI::WindowsAndMessaging::{
         DefWindowProcW, GetClientRect, HTMAXBUTTON, IsIconic, IsZoomed, NCCALCSIZE_PARAMS,
         PostMessageW, SC_CLOSE, SC_MAXIMIZE, SC_MINIMIZE, SC_RESTORE, STYLESTRUCT, SWP_HIDEWINDOW,
-        SendMessageW, WINDOWPOS, WM_GETMINMAXINFO, WM_NCACTIVATE, WM_NCDESTROY, WM_NCLBUTTONDBLCLK,
-        WM_NCLBUTTONDOWN, WM_NCLBUTTONUP, WM_NCMOUSELEAVE, WM_NCMOUSEMOVE, WM_NCPAINT,
-        WM_NCRBUTTONUP, WM_STYLECHANGING, WM_SYSCOMMAND, WM_WINDOWPOSCHANGED, WM_WINDOWPOSCHANGING,
-        WS_CAPTION, WS_MINIMIZE,
+        SendMessageW, WINDOWPOS, WM_DWMCOMPOSITIONCHANGED, WM_GETMINMAXINFO, WM_NCACTIVATE,
+        WM_NCDESTROY, WM_NCLBUTTONDBLCLK, WM_NCLBUTTONDOWN, WM_NCLBUTTONUP, WM_NCMOUSELEAVE,
+        WM_NCMOUSEMOVE, WM_NCPAINT, WM_NCRBUTTONUP, WM_STYLECHANGING, WM_SYSCOMMAND,
+        WM_WINDOWPOSCHANGED, WM_WINDOWPOSCHANGING, WS_CAPTION, WS_MINIMIZE,
     };
     const HT_MAX: LRESULT = HTMAXBUTTON as LRESULT;
     let kind = Drawn::of(data);
@@ -2188,7 +2541,7 @@ unsafe extern "system" fn caption_less_proc(
                     DefWindowProcW(hwnd, msg, wparam, lparam);
                 }
                 if sizable {
-                    *r = sizable_client(&window, *r, IsZoomed(hwnd) != 0);
+                    *r = sizable_client(&window, *r, IsZoomed(hwnd) != 0, composed());
                 }
             }
             return 0;
@@ -2258,7 +2611,34 @@ unsafe extern "system" fn caption_less_proc(
         // SAFETY: our own window; for WM_NCPAINT, wParam is 1 (all of the frame) or the update
         // region in screen coordinates, which stays the system's (Win32 contract); the regions
         // made here are ours, deleted once the system has painted.
+        // Without desktop composition the frame round the client is our one-pixel border
+        // ([`sizable_client`]), painted here; Windows' own painting of it is the old flat frame.
+        WM_NCPAINT if sizable && !composed() => {
+            // SAFETY: our own window, on its thread.
+            unsafe { paint_plain_border(hwnd) };
+            return 0;
+        }
         WM_NCPAINT if sizable => return unsafe { paint_frame_round_client(hwnd, wparam, lparam) },
+        // Composition turned on or off (Windows 7: a theme of the other kind chosen): the frame
+        // measured again, as the new state has it.
+        WM_DWMCOMPOSITIONCHANGED if sizable => {
+            // SAFETY: our own window, on its thread.
+            unsafe {
+                SetWindowPos(
+                    hwnd,
+                    std::ptr::null_mut(),
+                    0,
+                    0,
+                    0,
+                    0,
+                    SWP_FRAMECHANGED
+                        | SWP_NOMOVE
+                        | windows_sys::Win32::UI::WindowsAndMessaging::SWP_NOSIZE
+                        | SWP_NOZORDER
+                        | SWP_NOACTIVATE,
+                );
+            }
+        }
         WM_SYSCOMMAND if (wparam & 0xFFF0) == SC_HIDE_TO_TRAY => {
             HIDE_ASKED.with(|s| {
                 if let Ok(mut s) = s.try_borrow_mut() {
@@ -2349,11 +2729,21 @@ unsafe extern "system" fn caption_less_proc(
         }
         WM_NCMOUSELEAVE if sizable => set_max_button(hwnd, MaxButton::default()),
         WM_GETMINMAXINFO if sizable && lparam != 0 => {
+            // SAFETY: for WM_GETMINMAXINFO, lParam points to the MINMAXINFO to fill.
+            let (before_min, before_max) = unsafe {
+                let info =
+                    &*(lparam as *const windows_sys::Win32::UI::WindowsAndMessaging::MINMAXINFO);
+                (info.ptMinTrackSize, info.ptMaxTrackSize)
+            };
             let res = unsafe { DefSubclassProc(hwnd, msg, wparam, lparam) };
+            // SAFETY: `hwnd` is our own window on this thread.
+            let excess = unsafe { sizable_track_excess(hwnd) };
             // SAFETY: for WM_GETMINMAXINFO, lParam points to the MINMAXINFO to fill.
             let info = unsafe {
                 &mut *(lparam as *mut windows_sys::Win32::UI::WindowsAndMessaging::MINMAXINFO)
             };
+            info.ptMinTrackSize = adjust_track_size(before_min, info.ptMinTrackSize, excess);
+            info.ptMaxTrackSize = adjust_track_size(before_max, info.ptMaxTrackSize, excess);
             if let Some((r, m)) = maximized_to_work_area(hwnd) {
                 info.ptMaxPosition = POINT {
                     x: r.left - m.x,
@@ -2374,19 +2764,17 @@ unsafe extern "system" fn caption_less_proc(
         let mut pt = POINT { x, y };
         // SAFETY: our own window; the point is a local.
         unsafe { ScreenToClient(hwnd, &mut pt) };
-        // A resizable window's top sizing frame is its client's (#2555): it still sizes the
-        // window there, unless maximized.
+        // A resizable window's top sizing frame is its client's (#2555), and without desktop
+        // composition every side's ([`sizable_client`]): it still sizes the window there, unless
+        // maximized.
         // SAFETY: our own window; the rectangle is a local.
         let top = unsafe {
             if sizable && IsZoomed(hwnd) == 0 {
                 let mut c: RECT = zeroed();
                 GetClientRect(hwnd, &mut c);
-                TopEdge {
-                    band: drawn_frame_edges(hwnd, kind)[1],
-                    width: c.right,
-                }
+                SizeBands::of(drawn_frame_edges(hwnd, kind), c.right, c.bottom, composed())
             } else {
-                TopEdge::NONE
+                SizeBands::NONE
             }
         };
         let hit = CAPTION_HITS.with(|m| {
@@ -2462,7 +2850,7 @@ mod frame_tests {
                 .collect(),
             max_button: None,
         };
-        let none = TopEdge::NONE;
+        let none = SizeBands::NONE;
         assert_eq!(frame_hit(10, 10, &h, none), HTSYSMENU);
         assert_eq!(frame_hit(300, 10, &h, none), HTCAPTION);
         assert_eq!(frame_hit(821, 10, &h, none), HTCLIENT);
@@ -2475,10 +2863,7 @@ mod frame_tests {
         // A resizable window's top sizing frame, 10 px at 150 % (#2555): it sizes the window
         // from the top and its corners, the buttons excepted; under it, the bar as before.
         use windows_sys::Win32::UI::WindowsAndMessaging::{HTTOP, HTTOPLEFT, HTTOPRIGHT};
-        let top = TopEdge {
-            band: 10,
-            width: 822,
-        };
+        let top = SizeBands::of([10, 10, 10, 10], 822, 600, true);
         assert_eq!(frame_hit(300, 0, &h, top), HTTOP as LRESULT);
         assert_eq!(frame_hit(300, 9, &h, top), HTTOP as LRESULT);
         assert_eq!(frame_hit(300, 10, &h, top), HTCAPTION);
@@ -2492,6 +2877,95 @@ mod frame_tests {
         assert_eq!(frame_hit(815, 2, &no_buttons, top), HTTOPRIGHT as LRESULT);
         assert_eq!(frame_hit(300, 2, &no_buttons, top), HTTOP as LRESULT);
         assert_eq!(frame_hit(300, 10, &no_buttons, top), HTCLIENT);
+        // Composed, the other sides are the system's frame (outside the client): nothing there.
+        assert_eq!(frame_hit(2, 300, &no_buttons, top), HTCLIENT);
+        assert_eq!(frame_hit(300, 598, &no_buttons, top), HTCLIENT);
+    }
+
+    /// The window border over the client's edges: where the visible bounds and the client meet.
+    #[test]
+    fn the_border_is_over_the_client_where_they_meet() {
+        let r = |l, t, rt, b| RECT {
+            left: l,
+            top: t,
+            right: rt,
+            bottom: b,
+        };
+        // Windows 11's resizable window (measured: 7 px sizing frame, 1 px border outside the
+        // client but at the top), its fixed dialogs (all four), Windows 10's dialogs (WS_BORDER,
+        // all outside).
+        let main = border_edges(
+            &r(-19994, -20000, -19060, -19497),
+            &r(-19993, -20000, -19061, -19498),
+        );
+        assert_eq!(main, [false, true, false, false]);
+        let fixed = border_edges(&r(0, 0, 400, 300), &r(0, 0, 400, 300));
+        assert_eq!(fixed, [true; 4]);
+        let edged = border_edges(&r(0, 0, 400, 300), &r(1, 1, 399, 299));
+        assert_eq!(edged, [false; 4]);
+    }
+
+    /// Without desktop composition (Windows 7 Basic and Classic) a resizable window's client is
+    /// all of it but a 1 px border, and its sizing frame's bands, less that border, size it from
+    /// inside the client on every side, its corners as far along as the deepest band.
+    #[test]
+    fn without_composition_every_side_sizes_from_the_client() {
+        use windows_sys::Win32::UI::WindowsAndMessaging::{
+            HTBOTTOM, HTBOTTOMLEFT, HTBOTTOMRIGHT, HTLEFT, HTRIGHT, HTTOP, HTTOPLEFT, HTTOPRIGHT,
+        };
+        let window = RECT {
+            left: 100,
+            top: 50,
+            right: 1030,
+            bottom: 600,
+        };
+        let framed = RECT {
+            left: 108,
+            top: 58,
+            right: 1022,
+            bottom: 592,
+        };
+        let c = sizable_client(&window, framed, false, false);
+        assert_eq!([c.left, c.top, c.right, c.bottom], [101, 51, 1029, 599]);
+        // Maximized: the system's client, as with composition.
+        let c = sizable_client(&window, framed, true, false);
+        assert_eq!([c.left, c.top, c.right, c.bottom], [108, 58, 1022, 592]);
+        // An 8 px frame (Windows 7 at 100 %) in a 928 × 548 client: 7 px bands.
+        let bands = SizeBands::of([8, 8, 8, 8], 928, 548, false);
+        assert_eq!(
+            [bands.left, bands.top, bands.right, bands.bottom],
+            [7, 7, 7, 7]
+        );
+        let h = CaptionHits {
+            strip_h: 32,
+            icon: [0, 0, 32, 32],
+            buttons: vec![[882, 0, 928, 32]],
+            max_button: None,
+        };
+        let hit = |x, y| frame_hit(x, y, &h, bands);
+        let lr = |v: u32| v as LRESULT;
+        assert_eq!(hit(0, 300), lr(HTLEFT));
+        assert_eq!(hit(6, 300), lr(HTLEFT));
+        assert_eq!(hit(7, 300), HTCLIENT);
+        assert_eq!(hit(927, 300), lr(HTRIGHT));
+        assert_eq!(hit(921, 300), lr(HTRIGHT));
+        assert_eq!(hit(920, 300), HTCLIENT);
+        assert_eq!(hit(400, 547), lr(HTBOTTOM));
+        assert_eq!(hit(400, 541), lr(HTBOTTOM));
+        assert_eq!(hit(400, 540), HTCLIENT);
+        assert_eq!(hit(400, 0), lr(HTTOP));
+        assert_eq!(hit(400, 7), HTCAPTION);
+        assert_eq!(hit(0, 0), lr(HTTOPLEFT));
+        assert_eq!(hit(0, 547), lr(HTBOTTOMLEFT));
+        assert_eq!(hit(3, 543), lr(HTBOTTOMLEFT));
+        assert_eq!(hit(927, 547), lr(HTBOTTOMRIGHT));
+        // The caption buttons stay the client's, up to the window's end.
+        assert_eq!(hit(927, 2), HTCLIENT);
+        let none = CaptionHits::default();
+        assert_eq!(frame_hit(927, 2, &none, bands), lr(HTTOPRIGHT));
+        // Off the client (the 1 px border, the system's): not ours to answer.
+        assert_eq!(bands.hit(928, 300), None);
+        assert_eq!(bands.hit(400, 548), None);
     }
 
     /// #2555: a resizable window whose title bar is ours keeps the system's sizing frame left,
@@ -2512,14 +2986,48 @@ mod frame_tests {
             right: 1023,
             bottom: 593,
         };
-        let c = sizable_client(&window, framed, false);
+        let c = sizable_client(&window, framed, false, true);
         assert_eq!(
             [c.left, c.top, c.right, c.bottom],
             [107, 50, 1023, 593],
             "the top at the window's edge, the other sides framed"
         );
-        let c = sizable_client(&window, framed, true);
+        let c = sizable_client(&window, framed, true, true);
         assert_eq!([c.left, c.top, c.right, c.bottom], [107, 57, 1023, 593]);
+    }
+
+    #[test]
+    fn sizable_frame_excess_and_track_size_adjustment() {
+        use windows_sys::Win32::Foundation::POINT;
+        // What sizable_client keeps outside the client: the frame less its top when composed,
+        // the plain border on every side without composition.
+        assert_eq!(sizable_kept_frame([7, 7, 7, 7], true), [7, 0, 7, 7]);
+        assert_eq!(sizable_kept_frame([8, 9, 10, 11], true), [8, 0, 10, 11]);
+        assert_eq!(sizable_kept_frame([7, 7, 7, 7], false), [PLAIN_BORDER; 4]);
+        assert_eq!(
+            sizable_frame_excess([7, 7, 7, 7], [7, 7, 7, 7], true),
+            [0, 7]
+        );
+        assert_eq!(
+            sizable_frame_excess([7, 38, 7, 7], [7, 7, 7, 7], true),
+            [0, 38]
+        );
+        assert_eq!(
+            sizable_frame_excess([7, 7, 7, 7], [7, 7, 7, 7], false),
+            [12, 12]
+        );
+
+        let before = POINT { x: 136, y: 39 };
+        let unchanged = adjust_track_size(before, before, [0, 7]);
+        assert_eq!(
+            [unchanged.x, unchanged.y],
+            [136, 39],
+            "untouched track size stays unchanged"
+        );
+        let min_hit = adjust_track_size(before, POINT { x: 514, y: 538 }, [0, 7]);
+        assert_eq!([min_hit.x, min_hit.y], [514, 531]);
+        let clamped = adjust_track_size(before, POINT { x: 4, y: 5 }, [12, 12]);
+        assert_eq!([clamped.x, clamped.y], [1, 1]);
     }
 }
 
@@ -2593,14 +3101,18 @@ mod caption_less_tests {
     #[test]
     fn caption_less_frames_a_real_window_as_its_styles_say() {
         use windows_sys::Win32::UI::WindowsAndMessaging::{HTBOTTOMRIGHT, HTLEFT, HTTOP};
-        for (n, (style, kind)) in [
-            (WINIT_PROGRESS, Drawn::Fixed),
-            (WINIT_PROGRESS, Drawn::Edged),
-            (WINIT_MAIN, Drawn::Sizable),
+        // The last without desktop composition (Windows 7 Basic and Classic): the client all of
+        // the window but a 1 px border, every side's sizing band inside it.
+        for (n, (style, kind, plain)) in [
+            (WINIT_PROGRESS, Drawn::Fixed, false),
+            (WINIT_PROGRESS, Drawn::Edged, false),
+            (WINIT_MAIN, Drawn::Sizable, false),
+            (WINIT_MAIN, Drawn::Sizable, true),
         ]
         .into_iter()
         .enumerate()
         {
+            NO_COMPOSITION.with(|c| c.set(plain));
             let title = format!("mdm caption-less test {n} {}", std::process::id());
             let wide: Vec<u16> = title.encode_utf16().chain(Some(0)).collect();
             // A class of its own whose procedure is the system's (a STATIC control answers
@@ -2649,12 +3161,23 @@ mod caption_less_tests {
                 GetClientRect(hwnd, &mut c);
                 let mut at = windows_sys::Win32::Foundation::POINT { x: 0, y: 0 };
                 windows_sys::Win32::Graphics::Gdi::ClientToScreen(hwnd, &mut at);
-                let [l, t, r, b] = styles_frame(st, ex);
+                let [sl, t, sr, sb] = styles_frame(st, ex);
                 if sizable {
                     assert!(t > 0, "a sizing frame at the top by the styles: {t}");
                 }
-                // The client's top, from the window's.
-                let ct = if sizable { 0 } else { t };
+                // The client's top, from the window's, and its other sides.
+                let ct = if plain {
+                    PLAIN_BORDER
+                } else if sizable {
+                    0
+                } else {
+                    t
+                };
+                let [l, r, b] = if plain {
+                    [PLAIN_BORDER; 3]
+                } else {
+                    [sl, sr, sb]
+                };
                 assert_eq!([at.x - w.left, at.y - w.top], [l, ct]);
                 assert_eq!(
                     [c.right, c.bottom],
@@ -2750,11 +3273,11 @@ mod caption_less_tests {
                     let (wa, m) = (mi.rcWork, mi.rcMonitor);
                     assert_eq!(
                         [info.ptMaxPosition.x, info.ptMaxPosition.y],
-                        [wa.left - m.left - l, wa.top - m.top - t]
+                        [wa.left - m.left - sl, wa.top - m.top - t]
                     );
                     assert_eq!(
                         [info.ptMaxSize.x, info.ptMaxSize.y],
-                        [wa.right - wa.left + l + r, wa.bottom - wa.top + t + b]
+                        [wa.right - wa.left + sl + sr, wa.bottom - wa.top + t + sb]
                     );
                 }
                 // Moved or sized with it on (a window back from the taskbar): it goes once the
@@ -2841,7 +3364,7 @@ mod caption_less_tests {
                     };
                     SetWindowLongPtrW(hwnd, GWL_STYLE, (st | WS_MAXIMIZE) as isize);
                     reframe(hwnd);
-                    assert_eq!(framed(hwnd), [l, t, l + r, t + b]);
+                    assert_eq!(framed(hwnd), [sl, t, sl + sr, t + sb]);
                     let mut w: RECT = zeroed();
                     GetWindowRect(hwnd, &mut w);
                     assert_eq!(hit((w.left + w.right) / 2, w.top + t), HTCLIENT);
@@ -2849,6 +3372,148 @@ mod caption_less_tests {
                     reframe(hwnd);
                     assert_eq!(framed(hwnd), [l, ct, l + r, ct + b]);
                 }
+                DestroyWindow(hwnd);
+            }
+        }
+        NO_COMPOSITION.with(|c| c.set(false));
+    }
+
+    #[test]
+    fn sizable_thin_frame_keeps_exact_client_height_at_min_size() {
+        use windows_sys::Win32::Foundation::POINT;
+        use windows_sys::Win32::UI::WindowsAndMessaging::{
+            DefWindowProcW, RegisterClassW, WNDCLASSW,
+        };
+
+        thread_local! {
+            static MIN_CLIENT: std::cell::Cell<Option<[i32; 2]>> = const { std::cell::Cell::new(None) };
+        }
+        struct TestGuard;
+        impl Drop for TestGuard {
+            fn drop(&mut self) {
+                NO_COMPOSITION.with(|c| c.set(false));
+                MIN_CLIENT.with(|m| m.set(None));
+            }
+        }
+        unsafe extern "system" fn winit_like_min_track_proc(
+            hwnd: HWND,
+            msg: u32,
+            wparam: WPARAM,
+            lparam: LPARAM,
+        ) -> LRESULT {
+            if msg == WM_GETMINMAXINFO
+                && lparam != 0
+                && let Some([mw, mh]) = MIN_CLIENT.with(|m| m.get())
+            {
+                // SAFETY: `lparam` points to `MINMAXINFO` (Win32 contract); `hwnd` is our test
+                // window on this thread.
+                unsafe {
+                    DefWindowProcW(hwnd, msg, wparam, lparam);
+                    let style = GetWindowLongPtrW(hwnd, GWL_STYLE) as u32;
+                    let ex = GetWindowLongPtrW(hwnd, GWL_EXSTYLE) as u32;
+                    let mut rc = RECT {
+                        left: 0,
+                        top: 0,
+                        right: mw,
+                        bottom: mh,
+                    };
+                    adjust_window_rect_for_window(hwnd, &mut rc, style, ex);
+                    (*(lparam as *mut MINMAXINFO)).ptMinTrackSize = POINT {
+                        x: rc.right - rc.left,
+                        y: rc.bottom - rc.top,
+                    };
+                }
+                return 0;
+            }
+            // SAFETY: delegates unhandled messages to the system window procedure.
+            unsafe { DefWindowProcW(hwnd, msg, wparam, lparam) }
+        }
+
+        let _guard = TestGuard;
+        let class: Vec<u16> = "mdm-sizable-min-track-test\0".encode_utf16().collect();
+        // SAFETY: a test class (left registered, as the other tests' are) and hidden off-screen
+        // windows on this thread, destroyed before returning; `info` and the rectangles are locals.
+        unsafe {
+            let mut wc: WNDCLASSW = zeroed();
+            wc.lpfnWndProc = Some(winit_like_min_track_proc);
+            wc.lpszClassName = class.as_ptr();
+            RegisterClassW(&wc);
+
+            for plain in [false, true] {
+                NO_COMPOSITION.with(|c| c.set(plain));
+                MIN_CLIENT.with(|m| m.set(None));
+                let title = format!("mdm sizable min test {plain} {}", std::process::id());
+                let wide: Vec<u16> = title.encode_utf16().chain(Some(0)).collect();
+                let hwnd = CreateWindowExW(
+                    WINIT_EX,
+                    class.as_ptr(),
+                    wide.as_ptr(),
+                    WINIT_MAIN,
+                    -20000,
+                    -20000,
+                    548,
+                    580,
+                    std::ptr::null_mut(),
+                    std::ptr::null_mut(),
+                    std::ptr::null_mut(),
+                    std::ptr::null(),
+                );
+                assert!(!hwnd.is_null());
+                MIN_CLIENT.with(|m| m.set(Some([500, 524])));
+                assert!(sizable_thin_frame(&title, [500.0, 524.0], 1.0).is_some());
+
+                let mut c: RECT = zeroed();
+                GetClientRect(hwnd, &mut c);
+                assert_eq!([c.right, c.bottom], [500, 524], "plain={plain}");
+
+                // The frame the window really keeps outside its client, as its own
+                // WM_NCCALCSIZE (sizable_client) gave it: the least size is the least client
+                // plus exactly that, whatever sizable_client gives the client.
+                let mut w: RECT = zeroed();
+                GetWindowRect(hwnd, &mut w);
+                let kept = [w.right - w.left - c.right, w.bottom - w.top - c.bottom];
+                let mut info: MINMAXINFO = zeroed();
+                info.ptMinTrackSize = POINT { x: 136, y: 39 };
+                info.ptMaxTrackSize = POINT { x: 4000, y: 3000 };
+                SendMessageW(
+                    hwnd,
+                    WM_GETMINMAXINFO,
+                    0,
+                    &mut info as *mut MINMAXINFO as LPARAM,
+                );
+                assert_eq!(
+                    [info.ptMinTrackSize.x, info.ptMinTrackSize.y],
+                    [500 + kept[0], 524 + kept[1]],
+                    "least size vs the frame the window keeps {kept:?} (plain={plain})"
+                );
+                assert_eq!(
+                    [info.ptMaxTrackSize.x, info.ptMaxTrackSize.y],
+                    [4000, 3000],
+                    "ptMaxTrackSize untouched when base proc does not set it (plain={plain})"
+                );
+
+                // Sized far below its least size, as a drag of its edge to the end does: the
+                // system holds it at the least size, and the client is the least client asked.
+                SetWindowPos(
+                    hwnd,
+                    std::ptr::null_mut(),
+                    0,
+                    0,
+                    100,
+                    100,
+                    SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE,
+                );
+                let mut c: RECT = zeroed();
+                GetClientRect(hwnd, &mut c);
+                let mut w: RECT = zeroed();
+                GetWindowRect(hwnd, &mut w);
+                assert_eq!(
+                    [c.right, c.bottom],
+                    [500, 524],
+                    "client at the least size (window {}x{}, plain={plain})",
+                    w.right - w.left,
+                    w.bottom - w.top
+                );
                 DestroyWindow(hwnd);
             }
         }
@@ -5640,8 +6305,9 @@ pub fn high_contrast_colors() -> Option<[egui::Color32; 6]> {
 /// "hibernate"). `force`: don't let programs delay it. False when Windows refused.
 pub fn sleep(force: bool) -> bool {
     use windows_sys::Win32::System::Power::SetSuspendState;
-    // SAFETY: a plain call; FALSE / force / FALSE (no wake events disabled).
-    unsafe { SetSuspendState(false, force, false) }
+    // SAFETY: a plain call; FALSE / force / FALSE (no wake events disabled). Each is a BOOLEAN
+    // (one byte, u8 in windows-sys), the result too.
+    unsafe { SetSuspendState(0, u8::from(force), 0) != 0 }
 }
 
 /// Is this screen point (a saved window's corner, in points) on a monitor now? A window put
@@ -8936,8 +9602,109 @@ pub fn to_recycle_bin(files: &[std::path::PathBuf]) -> bool {
     r == 0 && op.fAnyOperationsAborted == 0
 }
 
+/// This process's hard page faults so far: the pages Windows had to read back from the disk
+/// (the paging file, or a mapped file such as a font) because they were no longer in memory
+/// (#2196). `NtQuerySystemInformation`'s list of processes is the one place Windows counts them
+/// per process (`HardFaultCount`, Windows 7 on); it lists every process of the computer, a few
+/// milliseconds, so the freeze watchdog asks only once a frame is already long. None when
+/// ntdll doesn't answer.
+pub fn hard_faults() -> Option<u64> {
+    use windows_sys::Win32::System::LibraryLoader::{GetModuleHandleW, GetProcAddress};
+    use windows_sys::Win32::System::Threading::GetCurrentProcessId;
+    type Query = unsafe extern "system" fn(u32, *mut c_void, u32, *mut u32) -> i32;
+    /// The start of a SYSTEM_PROCESS_INFORMATION entry, up to its process id: the same fields on
+    /// 32 and 64 bits, only the pointers' sizes (and so the id's place) differ.
+    #[repr(C)]
+    struct Head {
+        next: u32,
+        threads: u32,
+        private_set: i64,
+        hard_faults: u32,
+        threads_peak: u32,
+        cycles: u64,
+        created: i64,
+        user: i64,
+        kernel: i64,
+        name_len: u16,
+        name_max: u16,
+        name: *const u16,
+        priority: i32,
+        pid: usize,
+    }
+    const SYSTEM_PROCESS_INFORMATION: u32 = 5;
+    const STATUS_INFO_LENGTH_MISMATCH: i32 = 0xC000_0004_u32 as i32;
+    static QUERY: std::sync::OnceLock<Option<Query>> = std::sync::OnceLock::new();
+    let query = (*QUERY.get_or_init(|| {
+        let name: Vec<u16> = "ntdll.dll\0".encode_utf16().collect();
+        // SAFETY: ntdll is in every process and never unloaded; the name is NUL-terminated, and
+        // the function's signature is NtQuerySystemInformation's.
+        unsafe {
+            let module = GetModuleHandleW(name.as_ptr());
+            if module.is_null() {
+                return None;
+            }
+            GetProcAddress(module, c"NtQuerySystemInformation".as_ptr().cast())
+                .map(|p| std::mem::transmute::<unsafe extern "system" fn() -> isize, Query>(p))
+        }
+    }))?;
+    // SAFETY: a plain query.
+    let me = unsafe { GetCurrentProcessId() } as usize;
+    // u64s: the entries' 8-byte fields aligned.
+    let mut buf: Vec<u64> = vec![0; 64 * 1024];
+    for _ in 0..4 {
+        let bytes = (buf.len() * 8) as u32;
+        let mut needed = 0u32;
+        // SAFETY: the buffer is `bytes` long and written by the call only within that.
+        let status = unsafe {
+            query(
+                SYSTEM_PROCESS_INFORMATION,
+                buf.as_mut_ptr().cast(),
+                bytes,
+                &mut needed,
+            )
+        };
+        if status == STATUS_INFO_LENGTH_MISMATCH {
+            // More processes since: room for them and a few more.
+            buf = vec![0; (needed as usize + 64 * 1024) / 8 + 1];
+            continue;
+        }
+        if status < 0 {
+            return None;
+        }
+        let base = buf.as_ptr().cast::<u8>();
+        let end = bytes as usize;
+        let mut at = 0usize;
+        while at + size_of::<Head>() <= end {
+            // SAFETY: inside the buffer the call filled (checked above); entries start at
+            // 8-byte multiples, read unaligned anyway.
+            let head = unsafe { std::ptr::read_unaligned(base.add(at).cast::<Head>()) };
+            if head.pid == me {
+                return Some(u64::from(head.hard_faults));
+            }
+            if head.next == 0 {
+                return None;
+            }
+            at += head.next as usize;
+        }
+        return None;
+    }
+    None
+}
+
+#[cfg(test)]
+mod hard_fault_tests {
+    /// This process is found in the system's list, and its count only grows.
+    #[test]
+    fn this_process_hard_faults_are_counted() {
+        let first = super::hard_faults().expect("this process in the system's list");
+        let then = super::hard_faults().expect("still there");
+        assert!(then >= first, "{first} then {then}");
+    }
+}
+
 /// Thread `tid`'s processor time so far, and this process's page faults so far (soft ones
-/// included: Windows counts no hard faults per process here): crash.rs's freeze notes.
+/// included: Windows counts no hard faults per process here, [`hard_faults`] does): crash.rs's
+/// freeze notes.
 pub fn thread_usage(tid: u32) -> Option<crate::crash::Usage> {
     use windows_sys::Win32::Foundation::{CloseHandle, FILETIME};
     use windows_sys::Win32::System::ProcessStatus::{
@@ -9197,6 +9964,34 @@ pub fn graphics_drivers() -> Option<Vec<(String, String, bool)>> {
     }
 }
 
+/// Tests only: the processor time the calling thread has used so far (user and kernel). A test
+/// that bounds how much work something is measures this, not the clock: on a busy computer the
+/// thread waits for a processor, and the clock counts that wait too.
+#[cfg(test)]
+pub fn thread_cpu_time() -> std::time::Duration {
+    use windows_sys::Win32::Foundation::FILETIME;
+    use windows_sys::Win32::System::Threading::{GetCurrentThread, GetThreadTimes};
+    let zero = FILETIME {
+        dwLowDateTime: 0,
+        dwHighDateTime: 0,
+    };
+    let (mut created, mut exited, mut kernel, mut user) = (zero, zero, zero, zero);
+    // SAFETY: the pseudo-handle of the calling thread, never closed; four FILETIMEs to fill.
+    let ok = unsafe {
+        GetThreadTimes(
+            GetCurrentThread(),
+            &mut created,
+            &mut exited,
+            &mut kernel,
+            &mut user,
+        )
+    };
+    assert!(ok != 0, "{}", std::io::Error::last_os_error());
+    let ticks = |t: FILETIME| (u64::from(t.dwHighDateTime) << 32) | u64::from(t.dwLowDateTime);
+    // In units of 100 ns.
+    std::time::Duration::from_nanos((ticks(kernel) + ticks(user)) * 100)
+}
+
 /// Windows' clipboard sequence number: it changes each time the clipboard does, and asking for
 /// it neither opens the clipboard nor waits for its owner (clipboard.rs: the watch for copied
 /// links reads the clipboard only when it changed).
@@ -9213,7 +10008,9 @@ pub fn clipboard_sequence() -> u32 {
 /// reads and writes with the real clipboard functions, arboard's and MDM's own, and the person's
 /// clipboard is neither read nor written. Without a name, Windows makes (or opens) the window
 /// station of the logon session, `Service-0x0-…$`, which shows nothing and whose clipboard no
-/// program of the person's uses; the tests that use it run one at a time.
+/// program of the person's uses (a window station with a name of its own is refused to a
+/// standard user). Every such test process of the session shares it, those of another test run
+/// at the same time (another checkout) too, so they take turns ([`SessionTurn`]).
 ///
 /// [`in_private_clipboard`]: private_clipboard::in_private_clipboard
 #[cfg(test)]
@@ -9374,19 +10171,62 @@ pub mod private_clipboard {
         }
     }
 
+    /// One test process at a time on the logon session's window station, of every test run on
+    /// this computer: its clipboard is the one they all use. Without it two test runs at once (two
+    /// checkouts) opened that clipboard in turn, and arboard gives up after five tries 5 ms
+    /// apart: on a busy computer, where the process that has it open waits seconds for a
+    /// processor, a write failed and the clipboard test with it. A mutex of the session, held
+    /// until dropped (or the process ends: Windows then gives it to the next).
+    struct SessionTurn(windows_sys::Win32::Foundation::HANDLE);
+
+    impl SessionTurn {
+        fn take() -> Self {
+            use windows_sys::Win32::Foundation::{WAIT_ABANDONED, WAIT_OBJECT_0};
+            use windows_sys::Win32::System::Threading::{
+                CreateMutexW, INFINITE, WaitForSingleObject,
+            };
+            let name = wide("Local\\mdm-test-private-clipboard");
+            // SAFETY: a NUL-terminated name, no security attributes, not owned at once; the
+            // handle is checked, and closed on drop.
+            let mutex = unsafe { CreateMutexW(std::ptr::null(), 0, name.as_ptr()) };
+            assert!(
+                !mutex.is_null(),
+                "no mutex: {}",
+                std::io::Error::last_os_error()
+            );
+            // SAFETY: the mutex just opened. Waits for the test before it, however long it
+            // takes: it ends, or its process does.
+            let waited = unsafe { WaitForSingleObject(mutex, INFINITE) };
+            assert!(
+                waited == WAIT_OBJECT_0 || waited == WAIT_ABANDONED,
+                "mutex not taken ({waited}): {}",
+                std::io::Error::last_os_error()
+            );
+            SessionTurn(mutex)
+        }
+    }
+
+    impl Drop for SessionTurn {
+        fn drop(&mut self) {
+            use windows_sys::Win32::Foundation::CloseHandle;
+            use windows_sys::Win32::System::Threading::ReleaseMutex;
+            // SAFETY: the mutex this thread took in `take`, released and closed once.
+            unsafe {
+                ReleaseMutex(self.0);
+                CloseHandle(self.0);
+            }
+        }
+    }
+
     /// Run `body` in a clipboard of its own: the test (`test`, its path in the crate as `cargo
     /// test` names it) runs again in a process of its own, which moves to a new window station
     /// first ([`PrivateClipboard`]), and passes when `body` passed there.
     pub fn in_private_clipboard(test: &str, body: impl FnOnce(&PrivateClipboard)) {
         if std::env::var_os(CHILD).is_some() {
+            let _turn = SessionTurn::take();
             body(&PrivateClipboard::enter());
             return;
         }
-        // One at a time: they share the logon session's window station, and its clipboard.
-        static ONE: std::sync::Mutex<()> = std::sync::Mutex::new(());
-        let _one = ONE
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
         let exe = std::env::current_exe().expect("the test program");
         let out = std::process::Command::new(exe)
             .args([test, "--exact", "--nocapture", "--test-threads=1"])
@@ -9479,6 +10319,25 @@ pub fn end_process(pid: u32) -> bool {
         CloseHandle(h);
         ok
     }
+}
+
+/// The processors' idle time and all their time since Windows started (100 ns units, summed over
+/// every processor), for how busy they are: the first frame's watch (renderer.rs).
+// Only wgpu's starts are watched: none in a build without it (Windows 7's).
+#[cfg_attr(not(gpu), allow(dead_code))]
+pub fn processor_times() -> Option<(u64, u64)> {
+    use windows_sys::Win32::Foundation::FILETIME;
+    use windows_sys::Win32::System::Threading::GetSystemTimes;
+    let mut idle = FILETIME {
+        dwLowDateTime: 0,
+        dwHighDateTime: 0,
+    };
+    let (mut kernel, mut user) = (idle, idle);
+    // SAFETY: three valid FILETIMEs to write.
+    let ok = unsafe { GetSystemTimes(&mut idle, &mut kernel, &mut user) } != 0;
+    let value = |t: FILETIME| (u64::from(t.dwHighDateTime) << 32) | u64::from(t.dwLowDateTime);
+    // The kernel's time counts the idle time too.
+    ok.then(|| (value(idle), value(kernel).saturating_add(value(user))))
 }
 
 /// The crash test's access violation (MDM_CRASH_TEST=1, `/show crash-test:crash`).

@@ -148,6 +148,9 @@
   function videoPage(v) {
     const watch = (id) =>
       /^[\w-]+$/.test(id || "") ? `https://www.youtube.com/watch?v=${id}` : null;
+    // A YouTube player embedded in this page, under a layer of the page's own (#1965).
+    const embedded = embeddedYouTube(v);
+    if (embedded) return embedded;
     try {
       const url = new URL(location.href);
       const name = url.hostname.replace(/^(www|m|music)\./, "");
@@ -433,6 +436,26 @@
       if (u && /^https?:$/.test(u.protocol)) found.push({ u, raw, time: Boolean(a.querySelector && a.querySelector("time")) });
     }
     return found;
+  }
+
+  // #1965: a YouTube player embedded in this page (its frame, …/embed/<id>) that the page covers
+  // with a layer of its own: a webinar room keeps its viewers off the player's controls. The
+  // pointer never reaches the frame, whose own copy of the add-on shows the button for a player
+  // it can reach, so this page's copy shows it over the frame (siteVideos, videoAt). The frame's
+  // address names the video: its watch address, as the frame's own copy names it. Null for
+  // anything else, and for an embed that names no one video (a list's: videoseries, a channel's
+  // live_stream).
+  function embeddedYouTube(v) {
+    if (!v || v.localName !== "iframe") return null;
+    try {
+      const u = new URL(v.getAttribute("src") || "", location.href);
+      if (!/^(?:www\.)?youtube(?:-nocookie)?\.com$/.test(u.hostname)) return null;
+      const [, kind, id] = u.pathname.split("/");
+      if (kind !== "embed" || !/^[\w-]{6,32}$/.test(id || "") || id === "videoseries" || id === "live_stream") return null;
+      return `https://www.youtube.com/watch?v=${id}`;
+    } catch {
+      return null;
+    }
   }
 
   // The page's site without its www. or mobile host (old.reddit.com is reddit.com).
@@ -1315,6 +1338,9 @@
   /* The outer edge: 3:1 or more against the light page it sits on (white 3.9, #e8e8e8 3.2). */
   --edge: #78818f;
   --sh: 0 1px 2px rgba(17, 19, 24, .18), 0 6px 14px rgba(17, 19, 24, .18);
+  /* The scrollbar's thumb: --tx2 at 55 % and 85 %, worked out (Chrome 109 and 110 have no
+     color-mix(); tools/extension/test.mjs checks they follow --tx2). */
+  --thumb-rest: rgba(95, 102, 118, .55); --thumb-hover: rgba(95, 102, 118, .85);
   --font: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, "Noto Sans", sans-serif;
 }
 /* A dark page (or a dark system, when the page doesn't say: wearScheme): MDM's navy board; the
@@ -1324,6 +1350,7 @@
   --bg: #0c1a33; --bg2: #081226; --bd: #2a3d63; --tx: #f2f5fb; --tx2: #b7c3da; --hov: rgba(87, 204, 90, .18);
   --edge: #6b7fa8;
   --sh: 0 2px 4px rgba(0, 0, 0, .45), 0 8px 16px rgba(0, 0, 0, .45);
+  --thumb-rest: rgba(183, 195, 218, .55); --thumb-hover: rgba(183, 195, 218, .85);
 }
 [dir="rtl"] { --font: "Segoe UI", "Segoe UI Variable Text", system-ui, -apple-system, Roboto, "Noto Sans Arabic", "Noto Sans", sans-serif; }
 /* The tab: a light raised frame at the video's edge; the Download part in green, the arrow and
@@ -1361,6 +1388,10 @@ button {
 /* The keyboard's ring: a dark one, outside the frame. */
 .pill:has(button:focus-visible) { outline: 2px solid var(--tx); outline-offset: 2px; }
 button:focus-visible { outline: none; }
+/* Without :has() (Firefox before 121): the ring on the Download part itself. */
+@supports not selector(:has(a)) {
+  .go:focus-visible { outline: 2px solid var(--tx); outline-offset: 2px; }
+}
 .more:focus-visible, .x:focus-visible, .act:focus-visible { box-shadow: 0 0 0 1px var(--tx) inset; }
 /* Its grip (#2635): six dots at its start, on the frame, always there, and the one part that
    moves it; the logo and the words only download. */
@@ -1450,11 +1481,11 @@ button:focus-visible { outline: none; }
 .note.warn { color: var(--warn); }
 .note a { display: inline-block; margin-top: 3px; color: var(--accent); text-decoration: underline; }
 /* Its scrollbar in the menu's own ink (the browser's grey one read as a foreign part on the navy
-   board): thin, no track, a muted thumb that firms up while the pointer is on the list. Chrome 116
+   board): thin, no track, a muted thumb that firms up while the pointer is on the list. Chrome 109
    to 120 (the oldest this add-on takes) have no scrollbar-color: the same from its own parts. */
 .rows { max-height: min(300px, 45vh); overflow: auto; overscroll-behavior: contain;
-  --thumb: color-mix(in srgb, var(--tx2) 55%, transparent); scrollbar-width: thin; scrollbar-color: var(--thumb) transparent; }
-.rows:hover { --thumb: color-mix(in srgb, var(--tx2) 85%, transparent); }
+  --thumb: var(--thumb-rest); scrollbar-width: thin; scrollbar-color: var(--thumb) transparent; }
+.rows:hover { --thumb: var(--thumb-hover); }
 @supports not (scrollbar-color: auto) {
   .rows::-webkit-scrollbar { width: 8px; background: transparent; }
   .rows::-webkit-scrollbar-thumb { border: 2px solid transparent; border-radius: 4px; background: var(--thumb) padding-box; }
@@ -1822,6 +1853,7 @@ button:focus-visible { outline: none; }
       title: (og || document.title || "").trim(),
       url: c.d.url,
       at: c.d.at,
+      ...(c.d.embed ? { embed: true } : {}),
       ...(domSubs.length ? { subs: domSubs } : {}),
     };
     const l = { state: "pending", at: Date.now(), href: location.href, asked };
@@ -1857,7 +1889,8 @@ button:focus-visible { outline: none; }
       let s = found;
       // #1092: the page found nothing (a feed, a post yt-dlp can't read, a site it doesn't
       // know): what the tab played for this video, when something fits it.
-      if (!sound && playedWanted(s) && alive()) {
+      // Not for an embedded YouTube player (#1965): what its page played is the page's own.
+      if (!sound && !c.d.embed && playedWanted(s) && alive()) {
         // Nothing played yet: the stream its page wrote for it, within the same minute (the
         // look-up ends then, whatever it found).
         const p =
@@ -2322,8 +2355,12 @@ button:focus-visible { outline: none; }
       const r = v && v.getBoundingClientRect();
       const apart = !r || r.bottom <= p.top || r.top >= p.bottom || r.right <= p.left || r.left >= p.right;
       if (player && apart) return [player];
+      return [];
     }
-    return [];
+    // A YouTube player embedded in this page (#1965, embeddedYouTube): taken only where the page
+    // covers it (videoAt).
+    const frames = document.querySelectorAll?.("iframe[src*='youtube.com/embed/'], iframe[src*='youtube-nocookie.com/embed/']") || [];
+    return [...frames].filter((f) => embeddedYouTube(f));
   }
 
   // The topmost eligible video under (x, y): players lay their controls over the video, so the
@@ -2333,6 +2370,9 @@ button:focus-visible { outline: none; }
     for (const v of [...videos, ...audios, ...shadowVideos(), ...siteVideos(), ...soundPlayers()]) {
       const r = v.getBoundingClientRect();
       if (x < r.left || x > r.right || y < r.top || y > r.bottom || !eligible(v)) continue;
+      // An embedded YouTube player the pointer reaches is its frame's own copy's to show (#1965):
+      // two buttons otherwise, as the pointer enters it.
+      if (v.localName === "iframe" && embeddedYouTube(v) && document.elementFromPoint(x, y) === v) continue;
       if (!best || r.width * r.height < best.r.width * best.r.height) best = { v, r };
     }
     return best && best.v;
@@ -2797,6 +2837,9 @@ button:focus-visible { outline: none; }
     // reader knows (#689): the app would take the file over the post, its title and qualities.
     const file = /^https?:/i.test(m.currentSrc || "") ? m.currentSrc : "";
     const post = Boolean(url) && url !== location.href && SITES.some((s) => s.hosts.test(siteName(host)));
+    // A YouTube player embedded under the page's layer (#1965): its video is another site's, and
+    // nothing the page itself plays or wrote is it.
+    const embed = Boolean(embeddedYouTube(v));
     return {
       drm: Boolean(m.mediaKeys),
       src: post ? "" : file,
@@ -2804,7 +2847,8 @@ button:focus-visible { outline: none; }
       blob: /^blob:/i.test(m.currentSrc || "") ? m.currentSrc : "",
       // Before it plays (no file, no blob:): the stream its page wrote for it is looked for as
       // its look-up starts (pageStream), not here: this runs as the button follows the pointer.
-      page: !file && !/^blob:/i.test(m.currentSrc || ""),
+      page: !embed && !file && !/^blob:/i.test(m.currentSrc || ""),
+      ...(embed ? { embed: true } : {}),
       url,
       // The middle of the video: where the background asks the page's own player what it plays.
       at: { x: r.left + r.width / 2, y: r.top + r.height / 2 },
@@ -3238,7 +3282,7 @@ button:focus-visible { outline: none; }
         return;
       }
       const domSubs = domSubtitles(video);
-      const asked = { src: d.src, title, url: d.url, at: d.at, ...(part === null ? {} : { part }), ...(domSubs.length ? { subs: domSubs } : {}) };
+      const asked = { src: d.src, title, url: d.url, at: d.at, ...(d.embed ? { embed: true } : {}), ...(part === null ? {} : { part }), ...(domSubs.length ? { subs: domSubs } : {}) };
       const j = { video, src: mediaOf(video).currentSrc || "", href: location.href, asked, row, toWindow };
       const c = { v: video, d, key: lookKey(d) };
       let l = lookOf(c);

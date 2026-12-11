@@ -24,6 +24,7 @@ How Mister Download Manager's pieces fit together.
 | `crates/labserver` | `mdm-labserver` | An HTTP Range server with a request log and fault injection, and an FTP/FTPS server with its own faults, for tests and benchmarks |
 | `extension/` | — | The Chromium (MV3) and Firefox extension |
 | `docs/` | — | The user guide and tutorials, this file, the benchmark data; the website makes the guide its help pages, which Help opens |
+| `changes/` | — | The next release's changelog entries, one file per change (CONTRIBUTING.md); `tools/release/changelog.py` puts them in CHANGELOG.md's `[Unreleased]` where it is read, and the release moves them into its section |
 | `website/` | — | misterdownloadmanager.com's own pages (home, download, features, themes, FAQ); `tools/website/build.py` adds the help from `docs/` and the news from the CHANGELOG, in 22 languages, and GitHub Pages publishes it |
 
 Dependencies point inward: `app`, `cli`, `mcp`, `nmhost` and `remote` use `engine` and `ipc`; the engine knows
@@ -204,7 +205,10 @@ every system (`crates/app/src/renderer.rs`): when the chosen one can't start, th
 tried, so the windows always open. A watched start with the system's API leaves a marker until
 its first frame is drawn: a start that ends before it (a crash inside the driver), one whose
 first frame doesn't come within 10 seconds (MDM then starts again with OpenGL), or a graphics
-card lost twice in 10 minutes is remembered with its reason, which the menu shows. A way that
+card lost twice in 10 minutes is remembered with its reason, which the menu shows. While the
+processors are saturated by other programs, that wait counts a sixth (up to a minute), and a
+first frame late then is tried again at the next start rather than passed over for a week
+(#2729: beside 64 busy threads, a healthy card's Direct3D 12 took more than 10 seconds). A way that
 can't start within 10 minutes of a lost card isn't remembered: its driver may still be resetting
 (#1974: Direct3D 12 then finds only WARP), so the next start tries it again. With OpenGL,
 a window eframe can't paint (its context can't be made current on it, its frame can't be shown)

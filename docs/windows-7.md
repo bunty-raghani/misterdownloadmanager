@@ -85,20 +85,21 @@ they are. **Not now** keeps the Windows 7 copy, and it isn't asked again.
   JavaScript runtime that runs there, in the same folder and checked by the same list, and MDM
   tells yt-dlp to use it (`--js-runtimes quickjs:<its path>`). **Helpers...** shows it as MDM's own
   JavaScript runtime; **Use another program...** on that row takes another one.
-- **ffmpeg:** MDM downloads its own build, the same as on Windows 10, for 64-bit and 32-bit
-  Windows 7. It needs Windows' Universal C Runtime (update KB2999226, which Windows Update or any
-  Visual C++ 2015 or later runtime installs). Windows 7's yt-dlp doesn't: its C runtimes are
-  inside it, so with KB3063858 (above) it runs on a Windows 7 SP1 without KB2999226.
+- **ffmpeg:** MDM downloads its own build, the same as on Windows 10 and 11, for 64-bit and 32-bit
+  Windows 7: [mdm-ffmpeg](https://github.com/anefzaoui/mdm-ffmpeg), a small LGPL ffmpeg built
+  from FFmpeg's release source by MDM's maintainer. It uses only what a bare Windows 7 SP1 has
+  (Windows' own `msvcrt.dll`, no Universal C Runtime), so it needs no update, and its HTTPS asks
+  Windows 7 for TLS 1.2, which Windows 7 leaves off for programs that don't. Windows 7's yt-dlp
+  doesn't need the Universal C Runtime either: its C runtimes are inside it, so with KB3063858
+  (above) it runs on a Windows 7 SP1 without KB2999226.
 - **gallery-dl:** MDM downloads its 32-bit build on both kinds of Windows 7: it is the one still
   built with a Python that runs on Windows 7.
 - **Sites with a bot check:** the browser-like connection, which MDM tries once when a site's bot
   check refused its own, isn't in the Windows 7 build (its encryption library doesn't run on
   Windows 7). Such a download stays with the browser, as when that connection fails.
-- **The browser extension** needs Chrome 116 or Firefox 140 or later, and the last versions for
-  Windows 7 are Chrome 109 and Firefox ESR 115: the extension can't be added there yet, so MDM
-  doesn't offer it there (on Windows 7 and 8.1; a Windows 7 copy on Windows 10 or 11 does). Add
-  downloads with **Add URL**, the clipboard or the drop target
-  ([Adding downloads](adding-downloads.md)).
+- **The browser extension** works in the last browsers for Windows 7, Chrome and Edge 109 and
+  Firefox ESR 115 (and Supermium, r3dfox and Thorium, built on them), and MDM offers it there as
+  elsewhere ([Browser integration](browser-integration.md)).
 - **Crash reports** work as elsewhere ([Crash reports](crash-reports.md)). MDM and its crash
   monitor meet on a connection inside the computer (127.0.0.1) that only MDM can use, as Windows 7
   lacks the kind of local connection they use on Windows 10 and 11.
@@ -174,4 +175,8 @@ names each function's DLL) comes from a fork,
 into the workspace and pinned by commit: it links them from `ole32.dll` instead, on these targets
 only. A patch can't be limited to one target, so the fork's crate is compiled into every build
 (where it does what windows-link does), and CI checks that the pinned commit holds the published
-crate with that one change and nothing else (`tools/win7/check_windows_link.py`).
+crate with that one change and nothing else (`tools/win7/check_windows_link.py`). A patch reaches
+only the versions compatible with its own, so each windows-link version in the tree has its own
+branch and pin: 0.2.1 (`mdm-win7`, for windows-rs's crates) and 0.101.0 (`mdm-win7-0.101`, for
+windows-sys 0.101, MDM's own calls). An unpatched one shows as a `combase.dll` import in
+`imports.py check`.

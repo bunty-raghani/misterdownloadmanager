@@ -849,6 +849,8 @@ GET|HEAD /gen/{size}[/{name}]?seed=N&<file params>&<faults>   size: 12345, 64K, 
   faults (also server-wide with --faults; per-URL values override):
     rate=SIZE slow_every=N slow_rate=SIZE max_conns=N drop_after=SIZE drop_every=N
     fail_every=N fail_first=N no_range=1 no_range_every=N html=1 etag_change_every=N
+    retry_after=N|date:N  the 503s of max_conns, fail_every and fail_first carry Retry-After:
+                   N seconds, or (date:N) the HTTP date N seconds ahead (#2730)
     no_length=chunked|close  a whole file's answer (200) without its length (#2222): chunked, or
                    an HTTP/1.0 answer whose end is the connection's close (no length, no chunks);
                    range answers (206) keep theirs. With drop_after: a body cut short
@@ -867,6 +869,8 @@ GET|HEAD /gen/{size}[/{name}]?seed=N&<file params>&<faults>   size: 12345, 64K, 
     html_chunked=1 with html=1 or html_after=N: the page chunked, without a Content-Length
     node=N        another server's copy of the same file: its own ETag and date
     nodes=N        a CDN in front of N copies (as node=): request n gets copy (n-1) mod N
+    node_bytes=1   with node= or nodes=: each copy but the first has bytes of its own (another
+                   version at the same size), not the same bytes
     digest=1       x-oss-hash-crc64ecma on every answer: the file's version, the same on every
                    copy (a stand-in value, not the bytes' CRC; etag_change_every changes it)
     content_md5=wrong|BASE64  a whole file's answer (200) carries that Content-MD5: wrong is the
@@ -2114,11 +2118,11 @@ pub(crate) async fn serve(
     }
     if every(n, f.fail_every) {
         shared.record(entry, 503, "fault:fail_every");
-        return StatusCode::SERVICE_UNAVAILABLE.into_response();
+        return busy(&f);
     }
     if f.fail_first.is_some_and(|k| n <= k) {
         shared.record(entry, 503, "fault:fail_first");
-        return StatusCode::SERVICE_UNAVAILABLE.into_response();
+        return busy(&f);
     }
     let page_now = f.html_after.is_some_and(|after| {
         let key = format!("html_after:{}?{query}", entry.path);
@@ -2138,7 +2142,7 @@ pub(crate) async fn serve(
             entry.held = slots.iter().map(|u| u.held()).collect();
             drop(active);
             shared.record(entry, 503, "fault:max_conns");
-            return StatusCode::SERVICE_UNAVAILABLE.into_response();
+            return busy(&f);
         }
         ActiveSlot::take_locked(&shared, slots, entry.peer.ip())
     };
@@ -2321,7 +2325,12 @@ pub(crate) async fn serve(
     let transfer = Transfer {
         shared: shared.clone(),
         entry: Some(entry),
-        seed,
+        // `node_bytes` (#2730): another copy's own version of the file, at the same size.
+        seed: match node {
+            0 => seed,
+            n if f.node_bytes == Some(true) => seed.wrapping_add(n.wrapping_mul(1_000_003)),
+            _ => seed,
+        },
         magic: q
             .movie
             .map(|(ms, video, audio, height)| {
@@ -2354,6 +2363,27 @@ pub(crate) async fn serve(
     builder
         .body(Body::from_stream(transfer.into_stream()))
         .unwrap()
+}
+
+/// A busy server's 503, with `retry_after`'s `Retry-After` when it is set (#2730).
+fn busy(f: &Faults) -> Response {
+    let mut r = StatusCode::SERVICE_UNAVAILABLE.into_response();
+    if let Some(v) = f.retry_after.as_deref().and_then(retry_after_value) {
+        r.headers_mut().insert(header::RETRY_AFTER, v);
+    }
+    r
+}
+
+/// `retry_after=N` (seconds) or `retry_after=date:N` (an HTTP date N seconds ahead) as a
+/// `Retry-After` value.
+fn retry_after_value(v: &str) -> Option<HeaderValue> {
+    let text = match v.strip_prefix("date:") {
+        Some(n) => httpdate::fmt_http_date(
+            std::time::SystemTime::now() + Duration::from_secs(n.trim().parse().ok()?),
+        ),
+        None => v.trim().parse::<u64>().ok()?.to_string(),
+    };
+    HeaderValue::from_str(&text).ok()
 }
 
 /// `html=1`'s page: a sign-in wall, or (with `html_type` or `html_cd`) a file host's waiting page
