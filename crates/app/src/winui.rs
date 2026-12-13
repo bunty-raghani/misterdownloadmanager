@@ -2527,9 +2527,23 @@ pub fn copyable(
     text: &str,
     cut: bool,
 ) -> Response {
+    copyable_with(ui, rect, id, text, cut, &[]).0
+}
+
+/// [`copyable`] whose right-click menu has `more` after Copy (a label with its mnemonic marked,
+/// and whether it can be chosen; a Peers tab's Add peers and Ban): the one chosen, by its place
+/// in `more`.
+pub fn copyable_with(
+    ui: &Ui,
+    rect: Rect,
+    id: impl std::hash::Hash + std::fmt::Debug,
+    text: &str,
+    cut: bool,
+    more: &[(&'static str, bool)],
+) -> (Response, Option<usize>) {
     let resp = ui.interact(rect, ui.scope_id().with(("copyable", id)), pointer_only());
-    copy_menu(&resp, text);
-    if cut { resp.on_hover_text(text) } else { resp }
+    let chosen = copy_menu_with(&resp, text, more);
+    (if cut { resp.on_hover_text(text) } else { resp }, chosen)
 }
 
 /// Right-aligned label whose ink ends at `right`.
@@ -2994,6 +3008,47 @@ pub fn edit(ui: &mut Ui, rc: Rect, value: &mut String, enabled: bool, masked: bo
     resp
 }
 
+/// [`edit`] for a file name (Download video's File name, #2685): its line is laid out in the
+/// direction MDM draws text in ([`name_direction`]), not egui's, which takes the direction of the
+/// first letter. An Arabic name in a left-to-right window was laid out right to left, its
+/// extension ahead of it at the box's left (`mp4.` before the name); now the name reads right to
+/// left inside a left-to-right line and its extension follows it on the right, as in the
+/// system's own boxes. In a right-to-left window an Arabic name reads right to left as before,
+/// and a Latin one left to right.
+pub fn name_edit(ui: &mut Ui, rc: Rect, value: &mut String, enabled: bool) -> Response {
+    edit_frame(ui.painter(), rc, enabled);
+    let color = if enabled {
+        TEXT()
+    } else {
+        EDIT_TEXT_DISABLED()
+    };
+    let resp = edit_text_laid(
+        ui,
+        rc,
+        value,
+        enabled,
+        false,
+        5.0,
+        color,
+        start_align(),
+        true,
+    );
+    edit_focus_line(ui, &resp, rc);
+    resp
+}
+
+/// The direction a file name's line is laid out in ([`name_edit`]): [`direction_of`]'s, on the
+/// surface being drawn (left to right unless it is mirrored; there, right to left when the name
+/// has a right-to-left letter or no letter at all).
+pub fn name_direction(name: &str) -> egui::epaint::text::TextDirection {
+    use egui::epaint::text::TextDirection;
+    if crate::i18n::reads_rtl_in(name, rtl()) {
+        TextDirection::RightToLeft
+    } else {
+        TextDirection::LeftToRight
+    }
+}
+
 /// A text box's focus, as Windows 11 shows it: an accent line along its bottom edge.
 pub fn edit_focus_line(ui: &Ui, resp: &Response, rc: Rect) {
     if resp.has_focus() {
@@ -3086,6 +3141,23 @@ fn edit_text_with(
     color: Color32,
     align: egui::Align,
 ) -> Response {
+    edit_text_laid(ui, rc, value, enabled, masked, inset, color, align, false)
+}
+
+/// [`edit_text_with`]; `name`: a file name's line, laid out in [`name_direction`] (egui's own
+/// layout otherwise, its direction from the first letter).
+#[allow(clippy::too_many_arguments)]
+fn edit_text_laid(
+    ui: &mut Ui,
+    rc: Rect,
+    value: &mut String,
+    enabled: bool,
+    masked: bool,
+    inset: f32,
+    color: Color32,
+    align: egui::Align,
+    name: bool,
+) -> Response {
     // Tahoma −11: ascent 11, so the text cell top is baseline − 10 (top + 3 in a 21 px box),
     // the line centred in the box at any height (baseline_in).
     let base = baseline_in(rc.top(), rc.height());
@@ -3142,7 +3214,24 @@ fn edit_text_with(
     } else {
         align
     };
-    let te = egui::TextEdit::singleline(value)
+    // A file name's line in the direction MDM draws text in (#2685), as egui would lay it out
+    // otherwise: aligned in the box, its spaces kept while typing, a line's height.
+    let mut name_layouter = |ui: &Ui, buf: &dyn egui::TextBuffer, _wrap: f32| {
+        let text = buf.as_str().to_owned();
+        let direction = name_direction(&text);
+        let mut job = egui::text::LayoutJob::simple_singleline(text, tahoma(), color);
+        job.direction = direction;
+        job.halign = align;
+        job.language = ui.language();
+        job.keep_trailing_whitespace = true;
+        let line_height =
+            ui.fonts_mut(|f| f.row_height(&tahoma())) + ui.spacing().extra_text_line_spacing;
+        for section in &mut job.sections {
+            section.format.line_height = Some(line_height);
+        }
+        ui.fonts_mut(|f| f.layout_job(job))
+    };
+    let mut te = egui::TextEdit::singleline(value)
         .id(edit_id)
         .align(egui::Align2([align, egui::Align::TOP]))
         .frame(egui::Frame::NONE)
@@ -3154,6 +3243,9 @@ fn edit_text_with(
         // lost the keys on Enter took the next typing nowhere).
         .return_key(None)
         .desired_width(inner.width());
+    if name && !masked {
+        te = te.layouter(&mut name_layouter);
+    }
     if ui.memory(|m| m.has_focus(edit_id)) {
         ui.input_mut(|i| {
             let mut events = Vec::with_capacity(i.events.len());
@@ -3336,6 +3428,12 @@ enum EditCmd {
 /// value, a version, an address): the whole text goes to the clipboard. Ctrl+C does the same
 /// while `resp` has the focus.
 pub fn copy_menu(resp: &Response, text: &str) {
+    copy_menu_with(resp, text, &[]);
+}
+
+/// [`copy_menu`] with `more` after Copy, past a separator ([`copyable_with`]): the one chosen,
+/// by its place in `more`.
+pub fn copy_menu_with(resp: &Response, text: &str, more: &[(&'static str, bool)]) -> Option<usize> {
     use crate::chrome::{MenuEntry, PopupResult};
     let ctx = resp.ctx.clone();
     let key = resp.id.with("copy-menu");
@@ -3351,10 +3449,15 @@ pub fn copy_menu(resp: &Response, text: &str) {
     {
         ctx.data_mut(|d| d.insert_temp(key, lead_bottom(resp.rect)));
     }
-    let Some(at) = ctx.data(|d| d.get_temp::<Pos2>(key)) else {
-        return;
-    };
-    let entries = [MenuEntry::Item("&Copy", (), !text.is_empty(), false)];
+    let at = ctx.data(|d| d.get_temp::<Pos2>(key))?;
+    // None: Copy; Some(k): `more`'s k-th.
+    let mut entries = vec![MenuEntry::Item("&Copy", None, !text.is_empty(), false)];
+    if !more.is_empty() {
+        entries.push(MenuEntry::Sep);
+    }
+    for (k, (label, on)) in more.iter().enumerate() {
+        entries.push(MenuEntry::Item(label, Some(k), *on, false));
+    }
     match crate::chrome::popup(
         &ctx,
         crate::chrome::MenuKind::Context,
@@ -3363,12 +3466,18 @@ pub fn copy_menu(resp: &Response, text: &str) {
         &entries,
         &|_| None,
     ) {
-        PopupResult::Open | PopupResult::Neighbor(_) => {}
-        PopupResult::Chosen(()) => {
-            crate::copy_text(&ctx, text.to_owned());
+        PopupResult::Open | PopupResult::Neighbor(_) => None,
+        PopupResult::Chosen(chosen) => {
+            if chosen.is_none() {
+                crate::copy_text(&ctx, text.to_owned());
+            }
             ctx.data_mut(|d| d.remove::<Pos2>(key));
+            chosen
         }
-        PopupResult::Dismissed => ctx.data_mut(|d| d.remove::<Pos2>(key)),
+        PopupResult::Dismissed => {
+            ctx.data_mut(|d| d.remove::<Pos2>(key));
+            None
+        }
     }
 }
 
@@ -7359,8 +7468,9 @@ pub fn replaces_picked(picked: &std::path::Path, saved: &std::path::Path) -> boo
     picked == saved && picked.is_file()
 }
 
-/// A system file or folder dialog's answer, from its thread.
-type PickSlot = std::sync::Arc<std::sync::Mutex<Option<Option<std::path::PathBuf>>>>;
+/// A system file or folder dialog's answer, from its thread: the paths chosen (none: it was
+/// cancelled).
+type PickSlot = std::sync::Arc<std::sync::Mutex<Option<Vec<std::path::PathBuf>>>>;
 
 /// System dialogs asked for and not shown yet ([`start_pick`]), each its thread's work.
 type PendingPicks = std::sync::Arc<std::sync::Mutex<Vec<Box<dyn FnOnce() + Send>>>>;
@@ -7443,6 +7553,16 @@ pub fn start_pick(
     key: &str,
     ask: impl FnOnce() -> Option<std::path::PathBuf> + Send + 'static,
 ) {
+    start_pick_many(ctx, key, move || ask().map(|p| vec![p]));
+}
+
+/// [`start_pick`] for a dialog that takes several files (Open torrent file, #2679): its answer
+/// through [`picked_many`].
+pub fn start_pick_many(
+    ctx: &egui::Context,
+    key: &str,
+    ask: impl FnOnce() -> Option<Vec<std::path::PathBuf>> + Send + 'static,
+) {
     let id = egui::Id::unique(("pick", key));
     if ctx.data(|d| d.get_temp::<PickSlot>(id)).is_some() {
         return;
@@ -7453,7 +7573,7 @@ pub fn start_pick(
     let job = move || {
         // On macOS the window thread runs the dialog: its time there isn't a freeze (#1192).
         let answer = crate::crash::system_dialog(ask);
-        *slot.lock().unwrap() = Some(answer);
+        *slot.lock().unwrap() = Some(answer.unwrap_or_default());
         wake.request_repaint();
     };
     let pending = ctx.data_mut(|d| {
@@ -7470,9 +7590,19 @@ pub fn start_pick(
 /// The path chosen in [`start_pick`]'s dialog `key`, once (None while it is open, or when it
 /// was cancelled).
 pub fn picked(ctx: &egui::Context, key: &str) -> Option<std::path::PathBuf> {
+    picked_many(ctx, key).into_iter().next()
+}
+
+/// The paths chosen in [`start_pick_many`]'s dialog `key`, once (none while it is open, or when
+/// it was cancelled).
+pub fn picked_many(ctx: &egui::Context, key: &str) -> Vec<std::path::PathBuf> {
     let id = egui::Id::unique(("pick", key));
-    let slot = ctx.data(|d| d.get_temp::<PickSlot>(id))?;
-    let answer = slot.lock().unwrap().take()?;
+    let Some(slot) = ctx.data(|d| d.get_temp::<PickSlot>(id)) else {
+        return Vec::new();
+    };
+    let Some(answer) = slot.lock().unwrap().take() else {
+        return Vec::new();
+    };
     ctx.data_mut(|d| d.remove::<PickSlot>(id));
     answer
 }
@@ -8096,6 +8226,26 @@ pub fn combo_light(
     combo_light_icons(ui, rc, items, &[], selected, enabled, id)
 }
 
+/// [`combo_light`] named `name` (English, translated here) for screen readers: one with no
+/// caption of its own before it, beside another control on that control's row (Download video's
+/// file type, after File name).
+pub fn combo_light_named(
+    ui: &mut Ui,
+    rc: Rect,
+    items: &[&str],
+    selected: usize,
+    enabled: bool,
+    id: &str,
+    name: &str,
+) -> Option<usize> {
+    let chosen = combo_light(ui, rc, items, selected, enabled, id);
+    let button = widget_id(ui, ("combo-light", id)).with("button");
+    let name = crate::i18n::t(name).to_owned();
+    ui.ctx()
+        .accesskit_node_builder(button, |node| node.set_label(name));
+    chosen
+}
+
 /// [`combo_light`] whose items start with `icons` (one per item, by index; none past its end),
 /// on its face and in its list (#2008): Options' category, Download Later's queue, Sites Logins'
 /// browser. The same icon each thing has elsewhere in MDM.
@@ -8484,6 +8634,21 @@ pub fn close_button(ui: &mut Ui, rc: Rect, id: &str, tip: &str) -> Response {
     ui.painter().line_segment([a, b], ink);
     ui.painter()
         .line_segment([pos2(a.x, b.y), pos2(b.x, a.y)], ink);
+    resp
+}
+
+/// The flat icon button with three dots drawn in the text ink: opens a borderless window's own
+/// menu (mini mode's, #2689), as its right-click does. `tip` is English, translated here.
+pub fn menu_dots_button(ui: &mut Ui, rc: Rect, id: &str, tip: &str) -> Response {
+    let resp = icon_button_light(ui, rc, id, true, tip);
+    let c = rc.center().round();
+    for dx in [-4.0, 0.0, 4.0] {
+        ui.painter().rect_filled(
+            Rect::from_min_size(c + vec2(dx - 1.0, -1.0), vec2(2.0, 2.0)),
+            0.0,
+            LIGHT_TEXT(),
+        );
+    }
     resp
 }
 
@@ -9788,56 +9953,71 @@ pub mod caption {
             cv.rows(at, shade);
             return;
         };
-        // Opaque: nothing behind the window shows there.
-        let outside = crate::pixels::over(shade(0.0), outside);
         let r = (radius * cv.ppp())
             .round()
             .min(at.width() as f32 / 2.0)
             .max(0.0);
         let n = r as i32;
-        for x0 in [at.x0, at.x1 - n] {
-            let corner = crate::pixels::Px {
-                x0,
-                y0: at.y0,
-                x1: x0 + n,
-                y1: at.y0 + n,
-            };
-            cv.fill_px(corner, outside);
+        // Opaque: nothing behind the window shows there. A transparent outside stays so (a
+        // transparent window, chromeapply's Shape::Alpha: what is behind the window shows).
+        if outside != Color32::TRANSPARENT {
+            let outside = crate::pixels::over(shade(0.0), outside);
+            for x0 in [at.x0, at.x1 - n] {
+                let corner = crate::pixels::Px {
+                    x0,
+                    y0: at.y0,
+                    x1: x0 + n,
+                    y1: at.y0 + n,
+                };
+                cv.fill_px(corner, outside);
+            }
         }
         cv.rounded_rows(at, [r, r, 0.0, 0.0], shade);
     }
 
-    /// The window's top corners as its bar paints them: None (square, nothing painted outside
-    /// the window) where the system rounds them itself ([`system_rounds_corners`]), where the
-    /// theme's are square, or where its `corners.fallback` says `square`; with `paint`, their
-    /// radius and the frame's outer ring, painted outside them (none without a ring).
+    /// The window's top corners as its bar paints them ([`crate::chromeapply::bar_paints_corners`]
+    /// over the window's capabilities, [`frame_capabilities`]): None (square, nothing painted
+    /// outside the window) where the system shapes them itself (Windows 11's preference, Windows
+    /// 7's region), where the theme's are square, or where its `corners.fallback` says `square`;
+    /// with `paint`, their radius and the frame's outer ring, painted outside them (none without
+    /// a ring).
     fn bar_corners(
         ch: &crate::chromespec::Chrome,
         pal: &crate::palette::Palette,
         active: bool,
     ) -> Option<(f32, Color32)> {
-        use crate::chromespec::Fallback;
-        let c = &ch.corners;
-        if c.top <= 0.0 || c.fallback == Fallback::Square || system_rounds_corners() {
+        let caps = FRAME_CAPS.with(|c| c.get());
+        if !crate::chromeapply::bar_paints_corners(&caps, ch) {
             return None;
         }
-        ch.rings(pal, active).first().map(|ring| (c.top, *ring))
+        ch.rings(pal, active)
+            .first()
+            .map(|ring| (ch.corners.top, *ring))
     }
 
-    /// Whether the system rounds a drawn window's corners itself: Windows 11 (asked for by
-    /// win32::caption_less). Windows 10 and 7 don't, so a theme's corners follow its
-    /// `corners.fallback` there.
-    fn system_rounds_corners() -> bool {
-        #[cfg(windows)]
-        {
-            crate::win32::windows_11()
-        }
-        // Linux and macOS keep the system's title bar until their platform steps (theme API
-        // steps 8 and 9), which say what their window managers can shape.
-        #[cfg(not(windows))]
-        {
-            false
-        }
+    thread_local! {
+        /// The next title bar's window's capabilities ([`frame_capabilities`]).
+        static FRAME_CAPS: std::cell::Cell<crate::chromeapply::Capabilities> =
+            const { std::cell::Cell::new(DEFAULT_CAPS) };
+    }
+
+    /// Until a window says otherwise: the system rounds the corners where it can (Windows 11),
+    /// else they follow the theme's `corners.fallback`.
+    const DEFAULT_CAPS: crate::chromeapply::Capabilities = crate::chromeapply::Capabilities {
+        shape: if cfg!(windows) {
+            crate::chromeapply::Shape::Preference
+        } else {
+            crate::chromeapply::Shape::None
+        },
+        ..crate::chromeapply::Capabilities::NATIVE
+    };
+
+    /// Tell the next [`title_bar`] what its window's system can do with its frame
+    /// (`crate::chromeapply::capabilities`): which of its corners the bar paints. Each system's
+    /// window calls it from its own step of the theme API (7 Windows, 8 Linux, 9 macOS).
+    #[allow(dead_code)]
+    pub fn frame_capabilities(caps: crate::chromeapply::Capabilities) {
+        FRAME_CAPS.with(|c| c.set(caps));
     }
 
     /// What a drawn title bar did: the button pressed, and where its buttons and its icon are (in
@@ -10015,10 +10195,15 @@ pub mod caption {
             Some(cv) => cv.text(ui.ctx(), &galley, drawn.min, ink),
             None => p.galley(drawn.min, galley, ink),
         }
-        if let Some(cv) = canvas {
+        if let Some(mut cv) = canvas {
+            // A transparent window's rounded corners cut the bar too ([`frame_clip`]).
+            if let Some((window, radii)) = FRAME_CLIP.with(|c| c.take()) {
+                cv.clip(cv.to_px(window), radii.map(|r| r * ppp));
+            }
             let id = widget_id(ui, "caption-canvas");
             p.set(slot, cv.shape(ui.ctx(), id));
         }
+        FRAME_CLIP.with(|c| c.set(None));
         let label = ui.interact(drawn, widget_id(ui, "caption-title"), Sense::hover());
         // The window's own name says the title to screen readers (where the system speaks for
         // the title bar); elsewhere the label does.
@@ -10044,6 +10229,116 @@ pub mod caption {
             buttons: rects,
             icon,
             top,
+        }
+    }
+
+    thread_local! {
+        /// The next title bar's window outline on a transparent window: the window's box (points)
+        /// and its corners' radii (nw, ne, sw, se, points), outside which nothing is painted.
+        static FRAME_CLIP: std::cell::Cell<Option<(Rect, [f32; 4])>> = const { std::cell::Cell::new(None) };
+    }
+
+    /// Tell the next [`title_bar`] that its window is transparent with its corners rounded
+    /// (client-side decorations where a compositor runs, `chromeapply::Shape::Alpha`): `window`
+    /// the window's box inside its shadow's margin, `radii` its corners (top, bottom) in points.
+    /// The bar is cut along the window's outline, as [`window_frame`] cuts the frame, the way a
+    /// window region cuts both on Windows 7.
+    #[cfg_attr(windows, allow(dead_code))]
+    pub fn frame_clip(window: Rect, radii: [f32; 2]) {
+        let [t, b] = radii;
+        FRAME_CLIP.with(|c| c.set(Some((window, [t, t, b, b]))));
+    }
+
+    /// The frame MDM draws round a window where no system frame is (client-side decorations,
+    /// theme API step 8; docs/themes.md): `f`'s rings round `window` (points, the window inside
+    /// its shadow's margin) from the frame's own boxes (`FrameApply::strips`, as every system
+    /// paints them), and its painted shadow in the margin between `window` and `outer` (the whole
+    /// window). With `alpha` (a transparent window) the frame is cut along the window's rounded
+    /// corners. Composed on the processor in four bands, so a window's size changes only the
+    /// bands' pixels.
+    #[cfg_attr(windows, allow(dead_code))]
+    pub fn window_frame(
+        ui: &Ui,
+        outer: Rect,
+        window: Rect,
+        f: &crate::chromeapply::FrameApply,
+        active: bool,
+        alpha: bool,
+    ) {
+        use egui::emath::GuiRounding;
+        let p = ui.painter();
+        let ppp = ui.ctx().pixels_per_point();
+        let window = window.round_to_pixels(ppp);
+        let [l, t, r, b] = f.widths.map(|w| f32::from(w) / ppp);
+        let [rt, rb] = if alpha { f.corners } else { [0.0; 2] };
+        // The shadow: a soft dark glow under the window, a little lower than it, in the margin
+        // only (the window covers the rest; its margin takes no input: unix::csd).
+        if f.shadow_margin > 0 && window != outer {
+            let shade = Color32::from_black_alpha(if active { 70 } else { 40 });
+            let blur = f32::from(f.shadow_margin) / ppp * 1.5;
+            let under = window.translate(vec2(0.0, 2.0));
+            let bands = [
+                Rect::from_min_max(outer.min, pos2(outer.max.x, window.min.y)),
+                Rect::from_min_max(pos2(outer.min.x, window.max.y), outer.max),
+                Rect::from_min_max(
+                    pos2(outer.min.x, window.min.y),
+                    pos2(window.min.x, window.max.y),
+                ),
+                Rect::from_min_max(
+                    pos2(window.max.x, window.min.y),
+                    pos2(outer.max.x, window.max.y),
+                ),
+            ];
+            for (i, band) in bands.into_iter().enumerate() {
+                if band.width() <= 0.0 || band.height() <= 0.0 {
+                    continue;
+                }
+                let mut cv = crate::pixels::Canvas::new(band, ppp);
+                cv.glow(under, rt, blur, shade);
+                p.add(cv.shape(ui.ctx(), widget_id(ui, ("frame-shadow", i))));
+            }
+        }
+        if l + t + r + b <= 0.0 {
+            return;
+        }
+        let whole = crate::pixels::Canvas::new(window, ppp);
+        let at = whole.to_px(window);
+        let strips = f.strips(at.width(), at.height(), active);
+        // The bands as tall as the corners reach, so their cut is in them.
+        let (top, bottom) = (t.max(rt), b.max(rb));
+        let bands = [
+            Rect::from_min_max(window.min, pos2(window.max.x, window.min.y + top)),
+            Rect::from_min_max(pos2(window.min.x, window.max.y - bottom), window.max),
+            Rect::from_min_max(
+                pos2(window.min.x, window.min.y + top),
+                pos2(window.min.x + l, window.max.y - bottom),
+            ),
+            Rect::from_min_max(
+                pos2(window.max.x - r, window.min.y + top),
+                pos2(window.max.x, window.max.y - bottom),
+            ),
+        ];
+        for (i, band) in bands.into_iter().enumerate() {
+            if band.width() <= 0.0 || band.height() <= 0.0 {
+                continue;
+            }
+            let mut cv = crate::pixels::Canvas::new(band, ppp);
+            let o = cv.to_px(window);
+            for ([x0, y0, x1, y1], colour) in &strips {
+                cv.fill_px(
+                    crate::pixels::Px {
+                        x0: o.x0 + x0,
+                        y0: o.y0 + y0,
+                        x1: o.x0 + x1,
+                        y1: o.y0 + y1,
+                    },
+                    *colour,
+                );
+            }
+            if alpha && (rt > 0.0 || rb > 0.0) {
+                cv.clip(o, [rt, rt, rb, rb].map(|v| v * ppp));
+            }
+            p.add(cv.shape(ui.ctx(), widget_id(ui, ("frame-band", i))));
         }
     }
 
@@ -12432,6 +12727,93 @@ example.org"; // values typed in, not texts to translate
         }
     }
 
+    /// Where a box drew `value`'s extension dot and its Arabic letters, on screen: the dot's x,
+    /// and the leftmost and rightmost x of the letters. `name`: [`name_edit`], else [`edit`].
+    fn dot_and_letters(value: &str, rtl: bool, name: bool) -> (f32, f32, f32) {
+        let ctx = egui::Context::default();
+        let mut defs = egui::FontDefinitions::default();
+        install_fonts(&mut defs, None);
+        ctx.set_fonts(defs);
+        let rc = Rect::from_min_size(pos2(20.0, 20.0), egui::vec2(400.0, 21.0));
+        let mut value = value.to_owned();
+        let mut out = None;
+        for _ in 0..2 {
+            let raw = egui::RawInput {
+                screen_rect: Some(Rect::from_min_size(Pos2::ZERO, egui::vec2(600.0, 400.0))),
+                ..Default::default()
+            };
+            let mut pass = ctx.run_ui(raw, |ui| {
+                let _s = Surface::enter_if(rtl, 0.0, 600.0);
+                if name {
+                    name_edit(ui, rc, &mut value, true);
+                } else {
+                    edit(ui, rc, &mut value, true, false);
+                }
+            });
+            pass.textures_delta.clear();
+            out = Some(pass);
+        }
+        let out = out.unwrap();
+        let galley = out
+            .shapes
+            .iter()
+            .find_map(|c| match &c.shape {
+                egui::Shape::Text(t) if t.galley.text() == value => Some((t.pos, t.galley.clone())),
+                _ => None,
+            })
+            .expect("the box drew its text");
+        let (pos, galley) = galley;
+        let glyphs: Vec<_> = galley.rows.iter().flat_map(|r| r.glyphs.iter()).collect();
+        let x = |g: &&egui::epaint::text::Glyph| pos.x + g.pos.x;
+        let dot = glyphs
+            .iter()
+            .find(|g| g.chr == '.')
+            .map(x)
+            .unwrap_or_else(|| {
+                panic!(
+                    "no dot among {:?}",
+                    glyphs.iter().map(|g| g.chr).collect::<String>()
+                )
+            });
+        let letters: Vec<f32> = glyphs
+            .iter()
+            .filter(|g| ('\u{600}'..='\u{6FF}').contains(&g.chr))
+            .map(x)
+            .collect();
+        let (lo, hi) = letters
+            .iter()
+            .fold((f32::INFINITY, f32::NEG_INFINITY), |(lo, hi), v| {
+                (lo.min(*v), hi.max(*v))
+            });
+        (dot, lo, hi)
+    }
+
+    /// #2685: an Arabic file name in Download video's File name box. In a left-to-right window
+    /// its extension comes after it, on its right (egui's own layout, right to left from its
+    /// first letter, put `mp4.` ahead of it at the box's left); in a right-to-left window it
+    /// reads right to left as before, its extension after it on its left.
+    #[test]
+    fn a_file_names_extension_follows_it_as_the_window_reads() {
+        let name = "\u{633}\u{648}\u{631}\u{629} \u{627}\u{644}\u{646}\u{645}\u{644} (1).mp4"; // data
+        // What egui's own layout did (main): the dot left of every letter.
+        let (dot, lo, hi) = dot_and_letters(name, false, false);
+        assert!(dot < lo, "egui's layout: dot at {dot}, letters {lo}..{hi}");
+        // A left-to-right window: the dot right of every letter.
+        let (dot, lo, hi) = dot_and_letters(name, false, true);
+        assert!(dot > hi, "left to right: dot at {dot}, letters {lo}..{hi}");
+        // A right-to-left window: the dot left of every letter, the name reading from the right.
+        let (dot, lo, hi) = dot_and_letters(name, true, true);
+        assert!(dot < lo, "right to left: dot at {dot}, letters {lo}..{hi}");
+        // A Latin name reads left to right in both.
+        use egui::epaint::text::TextDirection::{LeftToRight, RightToLeft};
+        for rtl in [false, true] {
+            let _s = Surface::enter_if(rtl, 0.0, 600.0);
+            assert_eq!(name_direction("video (1).mp4"), LeftToRight, "rtl {rtl}");
+            let arabic = if rtl { RightToLeft } else { LeftToRight };
+            assert_eq!(name_direction(name), arabic, "rtl {rtl}");
+        }
+    }
+
     /// D2527: in a right-to-left interface, a value mixing Latin and Arabic selects and copies
     /// by its own characters: the whole of it, and the part the arrows select.
     #[test]
@@ -13509,4 +13891,49 @@ example.org"; // values typed in, not texts to translate
         assert_eq!(b, (second.to_owned(), Some(Toggled::False)));
         assert_eq!(focus, ids[0].accesskit_id());
     }
+}
+
+/// A bar chart of `values` in `rc` (the Statistics window's data per day, #2434): one bar each,
+/// as tall as its share of the largest, in the meters' fill, on a baseline; each bar's `tips`
+/// shows on hover, and the whole chart reads as its tips to a screen reader.
+pub fn bar_chart(ui: &Ui, rc: Rect, values: &[u64], tips: &[String], id: &str) {
+    let p = ui.painter();
+    let c = crate::theme::colors();
+    let most = values.iter().copied().max().unwrap_or(0).max(1) as f32;
+    let n = values.len().max(1) as f32;
+    let step = rc.width() / n;
+    let gap = if step >= 6.0 {
+        (step / 4.0).floor().max(1.0)
+    } else {
+        0.0
+    };
+    for (k, v) in values.iter().enumerate() {
+        let x0 = mx(rc.left() + step * k as f32 + gap / 2.0);
+        let x1 = mx(rc.left() + step * (k + 1) as f32 - gap / 2.0).max(x0 + 1.0);
+        let h = (rc.height() - 1.0) * (*v as f32 / most);
+        let top = (rc.bottom() - 1.0 - h).round();
+        if *v > 0 {
+            p.rect_filled(
+                Rect::from_min_max(
+                    pos2(x0, top.min(rc.bottom() - 2.0)),
+                    pos2(x1, rc.bottom() - 1.0),
+                ),
+                0.0,
+                c.meter_fill,
+            );
+        }
+        if let Some(tip) = tips.get(k) {
+            let column = Rect::from_min_max(pos2(x0, rc.top()), pos2(x1, rc.bottom()));
+            ui.interact(column, widget_id(ui, (id, k)), Sense::hover())
+                .on_hover_text(tip);
+        }
+    }
+    hline(
+        p,
+        rc.left(),
+        rc.right() - 1.0,
+        rc.bottom() - 1.0,
+        GROUP_LINE(),
+    );
+    readable(ui, rc, (id, "all"), &tips.join(", "));
 }

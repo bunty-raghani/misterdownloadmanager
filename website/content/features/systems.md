@@ -88,9 +88,9 @@ Mac of ours.
 
 <!--@coming 0.6.0-->
 
-MDM comes to Android phones and tablets with version 0.6.0 (Android 8.0 or later), in two
-editions: on Google Play, without downloads from YouTube, and as an APK from GitHub, with
-everything. The [Android app's page](/android.html) shows it screen by screen.
+MDM comes to Android phones and tablets with version 0.6.0 (Android 8.0 or later), as an APK
+from GitHub, with everything. A Google Play edition, without downloads from YouTube, follows
+when its listing is public. The [Android app's page](/android.html) shows it screen by screen.
 
 ## Smaller Mac downloads, lighter Linux updates
 
@@ -110,6 +110,13 @@ default there. In a Wayland session, MDM runs through XWayland so its menus open
 While a full-screen game, video or presentation is on, or the screen is locked, MDM's windows
 wait and show when you are back. Full-screen detection differs from one system to the next, so
 it works best on Windows.
+
+## When a graphics driver draws MDM wrongly
+
+Some graphics drivers draw MDM's windows as coloured triangles or black blocks without failing,
+so MDM can't notice. **View → Draw with → Software** draws them with the processor instead, on
+Windows and Linux, from the next start. When the window can't be read at all, start MDM once with
+`--software-drawing`. A software start that fails is remembered, and MDM draws the usual way again.
 
 ## On the Mac and in Linux docks
 

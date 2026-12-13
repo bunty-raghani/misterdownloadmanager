@@ -61,7 +61,7 @@ Two more tabs:
 
 ## When a download finishes
 
-**Download complete** shows the file's size, its address and where it was saved. Choose **Open**, **Open with...**, **Open folder** or **Close**. On Windows you can also drag the small box at the bottom right into Explorer, an email or a chat to drop the file there. As when you drag a file in Explorer, a folder on the same drive gets the file moved there and another drive gets a copy (hold **Shift** to move it, **Ctrl** to copy it). The download follows a moved file: the list and **Open** find it in its new place. The window shows above your other programs until you click it, without taking the keyboard from the one you're typing in.
+**Download complete** shows the file's size, how long it took and its average speed ([time taken](download-list.md#time-taken-and-average-speed)), its address and where it was saved. Choose **Open**, **Open with...**, **Open folder** or **Close**. On Windows you can also drag the small box at the bottom right into Explorer, an email or a chat to drop the file there. As when you drag a file in Explorer, a folder on the same drive gets the file moved there and another drive gets a copy (hold **Shift** to move it, **Ctrl** to copy it). The download follows a moved file: the list and **Open** find it in its new place. The window shows above your other programs until you click it, without taking the keyboard from the one you're typing in.
 
 Tick **Don't show this dialog again** to stop seeing it. It can be turned back on in **Options → Downloads → Show download complete dialog**.
 
@@ -71,6 +71,7 @@ MDM splits a file into parts and downloads them over several connections at once
 
 - It uses **8 connections** by default. You can set 1 to 32 in **Options → Connection → Default max. conn. number**, or up to 128 after ticking **Allow more than 32 connections** there. More connections help only when the server sends each one at a limited speed and allows that many from one address; most servers allow far fewer.
 - At the start, the file is cut into equal parts, one for each connection, so each one asks the server only for its own part. A stopped download whose number of connections was changed resumes with the new number: with more, what is left is cut again into equal parts; with fewer, each connection takes one of the old parts at a time.
+- A running download's number changes in its progress window, on the **Speed Limiter** tab: **Number of connections** takes effect at once, without starting the download again ([below](#for-one-download)).
 - When a connection finishes its part, it takes over half of the largest part still left, so no connection sits idle while another one is still working. A part that its connection will finish in a moment is left alone: a new request would bring nothing sooner.
 - A connection that is far slower than the others is dropped and opened again. So is one that goes quiet for about 2 seconds while the others still receive data (waiting for a busy disk doesn't count as quiet).
 - Near the end, a connection with nothing left to do waits and takes over the last part of a connection that has gone quiet, so the download doesn't sit at 99% until that one wakes up.
@@ -116,6 +117,7 @@ When the same file is on other servers (a project's download mirrors, say), give
 A download resumes where it stopped: after you stop it, after the connection drops, or after Windows or MDM crashes. MDM saves how far each part has got as it goes.
 
 - A connection that fails is retried on its own. The progress window's table shows **Retrying** and the reason.
+- A server that is down (it answers 500, 502, 504, or Cloudflare's 520 to 524 or 530) is waited out: the download, or a video's pieces, keeps trying for up to 10 minutes, up to 30 seconds apart, instead of failing after a few quick tries. Any progress starts the count again.
 - To continue a stopped download, select it and click **Resume** on the toolbar (or **File → Download Now**).
 - Before continuing, MDM checks that the file on the server is still the same. If it changed, the download stops with **the file changed on the server**. Use **Redownload** to start again from the beginning.
 - If **Resume capability** is **No**, the server can't send a file in parts. MDM then downloads it over one connection, and a download that stops has to start over.
@@ -217,6 +219,8 @@ In the download's progress window, open the **Speed Limiter** tab:
 3. Tick **Remember Speed Limiter settings for this file on download stop/resume** to keep this limit for the file: it applies again when you resume it later, even after restarting MDM.
 
 A video or a gallery takes a limit of its own the same way. For a torrent, the limit is that torrent's alone; the others keep theirs. A torrent can't be held under 16 KBytes/sec: a lower limit gives it 16.
+
+The same tab has the download's **Number of connections**, for a site that refuses many connections or slows down with them. A new number takes effect at once, while it downloads: lowered, the extra connections close as soon as they have written what they received, and the others take over the rest of their parts, so nothing is downloaded twice or lost; raised, more connections open, as many as the server is known to allow. The progress window's connections table says **Closed** on the ones that closed, and the download's log says when. The number stays with the download (its **Properties → Connection...** shows it), so it goes on with it after a pause, a restart of MDM too. A torrent, a video or a gallery has no such number here.
 
 > Some servers drop the connection when the speed is very low. Avoid a tight limit for servers that can't resume (**Resume capability: No**).
 

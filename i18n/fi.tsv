@@ -11818,6 +11818,10 @@ extension	It's smaller than the minimum size in Options → File types.	Se on pi
 #, machine
 extension	Its address is in Options → File types, addresses left to the browser.	Sen osoite on kohdassa Asetukset → Tiedostotyypit, selaimelle jätetyt osoitteet.
 #. text in the browser extension
+#. under the switch Pause on (site) at the top of the toolbar button's popup: what the switch does and how long it lasts
+#, machine
+extension	Its downloads go to the browser until you turn this off or close the browser	Sen lataukset menevät selaimelle, kunnes poistat tämän käytöstä tai suljet selaimen
+#. text in the browser extension
 #. said briefly in the Downloads tab of the toolbar button's popup (the list of Mister Download Manager's newest downloads) when a download's file can't be opened, copied or shared
 #, machine
 extension	Its file is no longer where it was saved (moved or deleted).	Tiedostoa ei enää ole tallennuspaikassaan (siirretty tai poistettu).
@@ -12082,6 +12086,11 @@ extension	Pause	Keskeytä
 #, machine
 extension	Pause it first.	Keskeytä lataus ensin.
 #. text in the browser extension
+#. switch at the top of the toolbar button's popup: on, this web site's downloads go to the browser's own download manager for now (until the switch is turned off or the browser is closed); the site name follows
+#. {site} = a web site's name such as "example.com" (keep the braces as they are)
+#, machine
+extension	Pause on {site}	Keskeytä sivustolla {site}
+#. text in the browser extension
 #. screen readers' name of a running download's Pause button in the Downloads tab of the toolbar button's popup (the list of Mister Download Manager's newest downloads)
 #, machine
 extension	Pause {file}	Keskeytä {file}
@@ -12090,6 +12099,10 @@ extension	Pause {file}	Keskeytä {file}
 #. a download's line in the Downloads tab of the toolbar button's popup (the list of Mister Download Manager's newest downloads): stopped by the user, can be resumed; short
 #, machine
 extension	Paused	Keskeytetty
+#. text in the browser extension
+#. tooltip of the extension's toolbar button on a tab whose site the user paused with the popup's Pause on (site) switch
+#, machine
+extension	Paused on this site: its downloads stay with the browser	Keskeytetty tällä sivustolla: sen lataukset jäävät selaimeen
 #. text in the browser extension
 #. status when the user switched off taking downloads in the toolbar button's popup
 #, machine
@@ -12198,6 +12211,10 @@ extension	Show all downloads	Näytä kaikki lataukset
 #. command in the Downloads tab of the toolbar button's popup (the list of Mister Download Manager's newest downloads): opens the file's folder with the file selected
 #, machine
 extension	Show in folder	Näytä kansiossa
+#. text in the browser extension
+#. Option in the toolbar button's popup, off by default: the Download video button also shows over YouTube's miniplayer (the small player in a corner of the page while you browse other videos)
+#, machine
+extension	Show the download button over YouTube's miniplayer	Näytä latauspainike YouTuben minisoittimen päällä
 #. text in the browser extension
 #. screen readers' name of a download's Show in folder button in the Downloads tab of the toolbar button's popup (the list of Mister Download Manager's newest downloads)
 #, machine
@@ -12356,6 +12373,14 @@ extension	Use advanced browser integration is off in Options → General.	Käyt�
 #. tab above the list of qualities in the menu under the download button over a video: the choices that include picture (video with sound); short, one word
 #, machine
 extension	Video	Video
+#. text in the browser extension
+#. Heading in the toolbar button's popup, This page tab: the page's video with its qualities (1080p, 720p, audio only...) to download, as the Download video button's menu lists them
+#, machine
+extension	Video on this page	Sivun video
+#. text in the browser extension
+#. chip in the menu of the download button over a video, filtering the list of qualities: show only the picture without its sound (a video file with no audio track); also the caption above those lines; short
+#, machine
+extension	Video only, no sound	Vain video, ei ääntä
 #. text in the browser extension
 #. pairing failed: codes tried too fast
 #, machine
