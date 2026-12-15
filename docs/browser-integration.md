@@ -48,7 +48,7 @@ The Mac app carries the Safari extension: there is nothing to download. Safari 1
 
 1. Drag MDM to Applications and start it once. MDM's **Add Mister Download Manager to your browser** window lists Safari: **How to Add** shows the steps below.
 2. In Safari open **Settings → Extensions** and tick **Mister Download Manager**. Click **Always Allow on Every Website**: the extension needs to read the site to pass your sign-in on.
-3. While the app is not notarized by Apple (the experimental builds are not), Safari lists the extension only with unsigned extensions allowed: **Settings → Advanced** → **Show features for web developers**, then **Settings → Developer** → **Allow unsigned extensions**. Safari forgets that setting each time it quits.
+3. While the app is not notarized by Apple (MDM's builds aren't yet), Safari lists the extension only with unsigned extensions allowed: **Settings → Advanced** → **Show features for web developers**, then **Settings → Developer** → **Allow unsigned extensions**. Safari forgets that setting each time it quits.
 
 Safari lets an extension neither see nor stop the browser's downloads, so what works differs from the other browsers:
 
@@ -102,7 +102,7 @@ A download takes your cookies with it, as the browser sends them: those of the l
 
 Downloads from a private window use that window's cookies, never the normal ones, and are kept in MDM's list like any other, so they are still there after a restart (their cookies are never saved). A small mask before a download's status marks it as a private window's; its tip says whether the list keeps it. To keep them in memory only, as the browser keeps its private history, untick **Options → General → Keep private-window downloads in the list**: then they are gone from the list when MDM closes.
 
-Files MDM downloads from the browser are marked as coming from the internet, as the browser marks its own: Windows checks a program with SmartScreen before it runs and Office opens a document in Protected View. Like the browser, MDM leaves the mark out when Windows' Group Policy **Do not preserve zone information in file attachments** is on; [Options → Save to](options.md#save-to) can turn it off for MDM alone.
+Files MDM downloads from the browser are marked as coming from the internet, as the browser marks its own: Windows checks a program with SmartScreen before it runs and Office opens a document in Protected View. Like the browser, MDM leaves the mark out when Windows' Group Policy **Do not preserve zone information in file attachments** is on; [Options → Save to](options-save-to.md#mark-of-the-web) can turn it off for MDM alone.
 
 ## Files the browser would open
 

@@ -1,6 +1,6 @@
 # Roadmap
 
-What's in version 0.5.2, what's done for version 0.6.0, what's being built, and what's
+What's in version 0.6.0, released on 2026-12-14, what's being built, and what's
 planned. Each item links to its issue, where the details and the discussion are. Released
 changes are in [CHANGELOG.md](CHANGELOG.md). Bug reports are welcome in
 [Issues](https://github.com/anefzaoui/misterdownloadmanager/issues), ideas in
@@ -263,7 +263,7 @@ Everything below ships together, in version 0.5.0.
 - ✅ Themes compared with the real systems: Aero's title bar one smooth glass gradient (no step
   across its middle) with Windows 7's joined caption buttons, Metro's red Close at rest, Aqua's
   red, amber and green buttons ([#45](https://github.com/anefzaoui/misterdownloadmanager/issues/45))
-- ✅ macOS (experimental): the style themes draw their own title bar in the main window, as on
+- ✅ macOS: the style themes draw their own title bar in the main window, as on
   Windows, in place of macOS's own; it moves the window, resizes from the edges, and a
   double-click does what System Settings says
   ([#45](https://github.com/anefzaoui/misterdownloadmanager/issues/45))
@@ -454,6 +454,12 @@ Everything below ships together, in version 0.5.0.
 - ✅ The help shows what it describes: pictures of each window, numbered where a step points at
   one control, step strips for the usual flows, in light and dark, made from one shot list
   ([#228](https://github.com/anefzaoui/misterdownloadmanager/issues/228))
+- ✅ Help: a page for each page of Options, with every setting on it (what it does, how it
+  starts, when to change it) under a heading phrased the way people ask, and a picture of where it
+  is; the help's pictures can point at a control with an arrow
+- ✅ Help: Torrent settings explained one by one (stopping seeding, leaving magnet links to
+  another program, peers, trackers, a watched folder), the Help menu's commands, and pictures for the
+  keyboard shortcuts, debrid accounts, galleries and site rules
 - ✅ Website in European Portuguese, and an [intended use](https://misterdownloadmanager.com/intended-use.html) page
 - ✅ Website: the [free IDM alternative](https://misterdownloadmanager.com/idm-alternative.html) page compares
   MDM with IDM and with nine other free download managers, each checked on its own site, with
@@ -601,8 +607,34 @@ Bug fixes from the first days of 0.5.0, a Safari extension, and more file types.
 
 ## Version 0.6.0
 
-Everything below ships together, in version 0.6.0, the next release.
+Released on 2026-12-14: everything below is in version 0.6.0.
 
+- ✅ Version 0.6.0 released: every program, package and the browser add-on say `0.6.0`, the
+  changelog has its section, and the release workflow builds a release without code signing only
+  when the maintainer chooses it, never by accident; an add-on version already sent to
+  addons.mozilla.org counts as sent; macOS and Windows 7 are no longer called experimental, and
+  the macOS files are named without "-experimental" (Update now finds either name)
+  ([#3147](https://github.com/anefzaoui/misterdownloadmanager/issues/3147))
+- ✅ 32-bit Windows 10 and 11 without a graphics driver: MDM offers to download Mesa's software
+  drawing and starts again with it, as Windows 7's build does, instead of only saying it can't
+  open its windows
+  ([#2728](https://github.com/anefzaoui/misterdownloadmanager/issues/2728))
+- ✅ Uninstalling right after MDM quits removes the whole program: setup and the uninstaller now
+  wait for every copy of MDM's program to end, its crash-report helper included, before they
+  replace or remove its files
+  ([#2728](https://github.com/anefzaoui/misterdownloadmanager/issues/2728))
+- ✅ Dialogs: Enter on a focused check box, radio button or tab presses OK only, as in Windows;
+  Space ticks the box (it ticked the box and pressed OK, so Options closed and lost the tick)
+  (in [#2728](https://github.com/anefzaoui/misterdownloadmanager/issues/2728))
+- ✅ Windows: MDM's own ffmpeg comes in the installer and the zips (x64, ARM64 and 32-bit) and is
+  put in place at the first start, so a video's first download needs no ffmpeg download and works
+  behind networks that block helper downloads; it is updated as a downloaded copy is, and an ffmpeg
+  you chose is left as it is ([#2350](https://github.com/anefzaoui/misterdownloadmanager/issues/2350),
+  in [#2742](https://github.com/anefzaoui/misterdownloadmanager/issues/2742))
+- ✅ The README's, the docs' and the website's pictures show 0.6.0's windows (Link grabber with
+  its Batch download tab and queue choice, Torrent settings, Download File Info, Options), taken
+  again on a stock Windows
+  ([#3147](https://github.com/anefzaoui/misterdownloadmanager/issues/3147))
 - ✅ YouTube: a Look up that fails with "Requested format is not available" because yt-dlp had
   no JavaScript runtime says so, offers **Install Node.js** and looks the page up again once it
   is in; the browser's video menu shows the same note
@@ -850,6 +882,10 @@ Everything below ships together, in version 0.6.0, the next release.
 - ✅ Why MDM can't connect while the browser can: the cause found on the computer (an antivirus
   or firewall, a Windows Firewall rule, a proxy, the DNS, a VPN) and the steps for that program,
   once ([#2545](https://github.com/anefzaoui/misterdownloadmanager/issues/2545))
+- ✅ Big downloads no longer frozen by anti-ransomware protection: the download list is backed up
+  from the copy MDM last saved, without the read-then-replace pattern that tools such as Acronis
+  Active Protection take for ransomware
+  ([#2606](https://github.com/anefzaoui/misterdownloadmanager/issues/2606))
 - ✅ Windows 7 without a graphics driver: Mesa's software renderer (llvmpipe) offered, installed
   and drawn with, as on Windows 10 and 11, on 64-bit and 32-bit Windows 7
   ([#2651](https://github.com/anefzaoui/misterdownloadmanager/issues/2651))
@@ -988,6 +1024,11 @@ Everything below ships together, in version 0.6.0, the next release.
 
 - ✅ Website: the feature pages, the questions and answers and the text for AI assistants say what version 0.6.0
   brings, with seven new feature pages
+- ✅ Website: ready for search engines at the 0.6.0 launch: the banner says "Version 0.6 is here" on
+  release day, each help page lists its sections at its top, the sitemaps give each page the day it
+  last changed, the structured data lists every system MDM runs on and marks the tutorials' steps,
+  every build checks each page in every language before the site is published, and the site says
+  plainly that MDM runs on macOS ([#3154](https://github.com/anefzaoui/misterdownloadmanager/issues/3154))
 - ✅ Website: the home page shows what MDM does for you in seven blocks, each with a short silent
   clip or a picture of MDM doing it (a still picture when the visitor asks for less motion); a
   searchable "What's new in 0.6" page grouped the same way; MDM's own windows on the feature pages,
@@ -1956,6 +1997,8 @@ Everything below ships together, in version 0.6.0, the next release.
 - ✅ A Docker image of the headless server is published with each release, at
   `ghcr.io/anefzaoui/misterdownloadmanager` (x86-64 only for now, thanks to
   [@kngkatak](https://github.com/kngkatak))
+- ✅ The Docker image is built whenever a release is published, also when the steps before it
+  were skipped (0.6.0's wasn't), and an earlier release's image can be built from its tag
 - ✅ OpenGL: no crash when the graphics driver can't switch drawing between MDM's windows for a
   moment (an Intel HD Graphics 520); that window is drawn again just after, and one that can't be
   drawn for seconds starts MDM again, as a lost graphics card does
@@ -3460,9 +3503,11 @@ Everything below ships together, in version 0.6.0, the next release.
   [#2678](https://github.com/anefzaoui/misterdownloadmanager/issues/2678), in
   [#2739](https://github.com/anefzaoui/misterdownloadmanager/issues/2739))
 - ✅ Torrents: protocol encryption (**Torrent settings → Encryption**: prefer, require or off;
-  prefer by default), and the Peers tab says which connections are encrypted
+  prefer by default), and the Peers tab says which connections are encrypted; qBittorrent and
+  the other libtorrent-based clients answer them too
   ([#2654](https://github.com/anefzaoui/misterdownloadmanager/issues/2654), in
-  [#2738](https://github.com/anefzaoui/misterdownloadmanager/issues/2738))
+  [#2738](https://github.com/anefzaoui/misterdownloadmanager/issues/2738) and
+  [#3131](https://github.com/anefzaoui/misterdownloadmanager/pull/3131))
 - ✅ Torrents: web seeds (a `.torrent` file's `url-list`, a magnet link's `ws=`): pieces come from
   the web servers a torrent names too, checked like any peer's, and a web seed that sends bad
   data is dropped ([#2155](https://github.com/anefzaoui/misterdownloadmanager/issues/2155), in
@@ -3480,9 +3525,43 @@ These ship in a later version, when they're ready.
 
 ### Being built
 
+- ✅ YouTube: `"The page needs to be reloaded"` is recognised as an out-of-date yt-dlp failure, and
+  a Look up that fails on a system yt-dlp says so, offers **Use MDM's own copy** and looks the page
+  up again once it is in; the browser's video menu shows the same note
+  ([#2973](https://github.com/anefzaoui/misterdownloadmanager/issues/2973), in
+  [#2731](https://github.com/anefzaoui/misterdownloadmanager/issues/2731))
+- ✅ The texts added for 0.6 (Statistics, torrents, the link grabber, delete options) translated
+  into every language, 250 to 300 per language (machine translations, marked for review); the
+  release workflow now stops when any language lacks a text
+  ([#3256](https://github.com/anefzaoui/misterdownloadmanager/issues/3256))
+- ✅ Help: what a download's error means and what to do (403 Forbidden, 404, an expired link, a
+  busy server, a missing drive), why a download starts before Start Download, the two windows a
+  download opens, and one Download complete window for many downloads
+  ([the guides](docs/how-to.md), [#3154](https://github.com/anefzaoui/misterdownloadmanager/issues/3154))
+- ✅ Website: the home page shows every system MDM runs on, in one row above "Created and
+  maintained by", the same logos as the README's strip
+  ([#3218](https://github.com/anefzaoui/misterdownloadmanager/issues/3218))
+- ✅ Website: the What's new page's links to the project's own files (contributing, releasing,
+  the Android notes) open their page on the site or the file on GitHub
+- ✅ Website: 0.6.0's pages and the new help pages translated into all 21 languages (each 99.5% or
+  more; the few texts left come with the next run)
+- ✅ Help: how-to guides that answer the questions people ask, each step by step with a picture of
+  the window and the control to use ringed: catching or leaving downloads, magnet links and
+  seeding, videos and playlists, connections, proxies and retries, queues, folders and archives,
+  the phone, moving to a new computer, updating, language, starting and closing MDM; the website
+  marks each guide's question and answer, and its steps, for search engines
+  ([the guides](docs/how-to.md), [#3154](https://github.com/anefzaoui/misterdownloadmanager/issues/3154))
+- ✅ Help: more answers in the words people search with: every category's folder inside one
+  folder (General's), why a download went to another folder or the folder box is greyed,
+  renaming or moving a download, and many links at once
+  ([the guides](docs/how-to.md), [#556](https://github.com/anefzaoui/misterdownloadmanager/issues/556))
 - 🔄 Linux: MDM as a Flatpak. Its description for software centres and its desktop entry are
   ready, and a copy running as a Flatpak leaves its updates to Flatpak; the Flathub listing comes
   next ([#2742](https://github.com/anefzaoui/misterdownloadmanager/issues/2742))
+- ✅ Help: more questions in the words people search with: sequential torrent downloads, a black
+  or blank window, Google Drive, a whole FTP folder or "Index of" page, Instagram and Facebook
+  videos, Open folder's file manager on Linux, and less motion with Windows' Animation effects off
+  ([the guides](docs/how-to.md), [#3154](https://github.com/anefzaoui/misterdownloadmanager/issues/3154))
 - 🔄 Automatic crash, freeze and error reports, for those who agree: a relay files each problem
   as one GitHub issue, kept up to date, with nothing personal in it; the relay and the report MDM
   would send, with its checks, are done; the crash report window's **Send automatically** and
@@ -3578,7 +3657,7 @@ These ship in a later version, when they're ready.
   releases. With
   it, Send to device from and to the phone
   ([#2141](https://github.com/anefzaoui/misterdownloadmanager/issues/2141))
-- 🔄 Windows 7 SP1, 64-bit and 32-bit (experimental): a build of its own (Rust's Windows 7
+- 🔄 Windows 7 SP1, 64-bit and 32-bit: a build of its own (Rust's Windows 7
   targets), OpenGL only, its own update files, and a check on every build that Windows 7 has each
   function the programs use; tried on Windows 7 SP1 virtual machines, 64-bit and 32-bit, and a
   Windows 7 copy on Windows 10 or 11 offers the regular one. Still to do: real Windows 7 PCs; the

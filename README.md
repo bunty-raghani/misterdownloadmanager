@@ -29,7 +29,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/platforms.svg" alt="Runs on Windows 10 and 11, macOS (experimental), Linux (Ubuntu, Debian, Fedora, Mint, Arch, openSUSE), Android (the APK now, Google Play later) and Windows 7 SP1 (experimental)" width="807">
+  <img src="docs/images/platforms.svg" alt="Runs on Windows 10 and 11, macOS, Linux (Ubuntu, Debian, Fedora, Mint, Arch, openSUSE), Android (the APK now, Google Play later) and Windows 7 SP1" width="807">
 </p>
 
 <p align="center">
@@ -42,7 +42,7 @@
 </p>
 
 <p align="center">
-  Windows 10 and 11 (x64, ARM64, 32-bit) · Linux (Ubuntu, Debian, Mint, Fedora, openSUSE, Arch and more; x86-64 and ARM64) · macOS (Apple Silicon and Intel, experimental) · Android (Google Play soon) · Windows 7 SP1 (experimental)<br>
+  Windows 10 and 11 (x64, ARM64, 32-bit) · Linux (Ubuntu, Debian, Mint, Fedora, openSUSE, Arch and more; x86-64 and ARM64) · macOS (Apple Silicon and Intel) · Android (Google Play soon) · Windows 7 SP1<br>
   87 languages · no ads, no trial, no sign-up
 </p>
 
@@ -118,12 +118,13 @@ one:
 | `...-portable.zip` | You want MDM on a USB stick or without installing: unzip and run. Everything stays in its folder. |
 | `...-x64.zip` | You want the plain programs without an installer. |
 | `...-setup-arm64.exe`, `...-portable-arm64.zip`, `...-arm64.zip` | The same three for **Windows on ARM** (Snapdragon and other ARM PCs). |
-| `...-setup-x86.exe`, `...-portable-x86.zip`, `...-x86.zip` | The same three for **32-bit Windows 10**, MDM's own ffmpeg included. |
-| `...-setup-win7-x64.exe`, `...-setup-win7-x86.exe` and their zips | For **Windows 7 SP1**, from version 0.6.0. Experimental: OpenGL or a software renderer, a yt-dlp built for Windows 7. See [Windows 7](docs/windows-7.md). |
+| `...-setup-x86.exe`, `...-portable-x86.zip`, `...-x86.zip` | The same three for **32-bit Windows 10**. |
+| `...-setup-win7-x64.exe`, `...-setup-win7-x86.exe` and their zips | For **Windows 7 SP1**, from version 0.6.0. Tried on Windows 7 virtual machines, not yet on a real Windows 7 PC: OpenGL or a software renderer, a yt-dlp built for Windows 7. See [Windows 7](docs/windows-7.md). |
 | `...-extension-chromium.zip` | You want to add the browser extension by hand (Chrome, Edge, Brave, Opera, Vivaldi). From the stores is easier: [Add to Chrome](https://chromewebstore.google.com/detail/mister-download-manager/ejoleppdfgjdndddcjoehopknmlglojp), [Add to Firefox](https://addons.mozilla.org/firefox/addon/mister-download-manager/). |
 
 The ARM64 and 32-bit files come with every release from 0.6.0; **Check for updates** keeps each
-copy on its own processor's files.
+copy on its own processor's files. Every Windows installer and zip brings MDM's own ffmpeg for its
+processor, so a video's first download fetches no ffmpeg ([more](docs/video.md#yt-dlp-and-ffmpeg)).
 
 > [!NOTE]
 > Windows may say *"Windows protected your PC"* the first time, because this early version isn't
@@ -187,17 +188,17 @@ Up to version 0.2.4, the files' names end in `-experimental`.
   </picture>
 </p>
 
-### On a Mac? Be the first to try it
+### On a Mac
 
-Fresh builds for **macOS** (Apple Silicon and Intel) are on the same download page, marked
-`-experimental`: I haven't tried them on a Mac myself yet. Give them a go and
-[tell me how it went](https://github.com/anefzaoui/misterdownloadmanager/issues/new/choose); you'll
-help make them as solid as the Windows and Linux versions.
+MDM runs on **macOS** 11 and later, on Apple Silicon and Intel: its `.dmg` files are on the same
+download page (up to version 0.5.2, named `-experimental`). The Mac app isn't notarized by Apple
+yet: the table says how to open it the first time. I haven't tried
+them on a Mac myself yet: [tell me how it went](https://github.com/anefzaoui/misterdownloadmanager/issues/new/choose).
 
 | File | For |
 | --- | --- |
-| `...-macos-arm64-experimental.dmg` | Mac with Apple Silicon (M1 or later). Open it and drag MDM to Applications. The first time, right-click the app and choose **Open**. |
-| `...-macos-x86_64-experimental.dmg` | Mac with an Intel processor, the same way. |
+| `...-macos-arm64.dmg` | Mac with Apple Silicon (M1 or later). Open it and drag MDM to Applications. The first time, right-click the app and choose **Open**. |
+| `...-macos-x86_64.dmg` | Mac with an Intel processor, the same way. |
 
 ### On Android
 
@@ -354,7 +355,7 @@ right-to-left window.
   does" and a proxy for every download from a site (`*.example.com`)
   ([how](docs/connections-and-speed.md#site-rules)).
 - **Leaves you some speed**: limit one download or all of them, and see what the limit does. Speeds
-  can show in Kbit/s, Mbit/s and Gbit/s if you like ([how](docs/options.md#regional)).
+  can show in Kbit/s, Mbit/s and Gbit/s if you like ([how](docs/options-regional.md#speed-in-bits)).
 - **Tells you why it can't connect**: an antivirus, a firewall rule, a proxy, DNS or a VPN, with the
   steps for that very program ([how](docs/troubleshooting.md#cant-connect)).
 
@@ -386,7 +387,7 @@ right-to-left window.
 - **Only some files from inside a `.zip`**: **Preview** lists them, you tick the ones you want.
   Archives are tested when their download completes.
 - **Categories** by file type, each with its own folder (or **one folder for every download**), and
-  a category can take files from some sites only ([how](docs/options.md#save-to)).
+  a category can take files from some sites only ([how](docs/options-save-to.md#category-sites)).
 - **A list laid out your way**: columns you choose (**Save To**, **Download duration**, **Average
   speed**), a preview pane, drag finished files out, greyed-out downloads whose file is gone
   ([how](docs/download-list.md)). Deleted files go to the **Recycle Bin** (the Trash on macOS and
